@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     chat_rate_limit_per_minute: int = 10
     rag_cache_version: str = "qalbu-mvp-v1"
     allowed_origins: str = "http://localhost:8000"
+    trust_proxy_headers: bool = False
     qalbu_profile: str = "local"
     crisis_line: str | None = None
     crisis_line_label: str = "Layanan darurat setempat"

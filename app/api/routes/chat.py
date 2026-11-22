@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator, Mapping
+from ipaddress import ip_address
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -19,7 +20,33 @@ rate_limiter = InMemoryRateLimiter(get_settings().chat_rate_limit_per_minute)
 
 
 def _client_ip(request: Request) -> str:
+    """Rate-limit key: the proxy-appended client IP, never a client-supplied one."""
+    if get_settings().trust_proxy_headers:
+        forwarded = _forwarded_for(request.headers.get("forwarded"))
+        if forwarded is not None:
+            return forwarded
     return request.client.host if request.client else "unknown"
+
+
+def _forwarded_for(header: str | None) -> str | None:
+    """Rightmost valid ``for=`` from RFC 7239 ``Forwarded``; proxies append."""
+    if not header:
+        return None
+    for element in reversed(header.split(",")):
+        for parameter in element.split(";"):
+            name, _, value = parameter.partition("=")
+            if name.strip().lower() != "for":
+                continue
+            candidate = value.strip().strip('"')
+            if candidate.startswith("["):
+                candidate = candidate[1:].split("]", 1)[0]
+            elif candidate.count(":") == 1:
+                candidate = candidate.rsplit(":", 1)[0]
+            try:
+                return str(ip_address(candidate))
+            except ValueError:
+                continue
+    return None
 
 
 def _check_rate_limit(request: Request) -> None:

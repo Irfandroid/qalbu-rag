@@ -50,6 +50,8 @@ services:
     environment:
       DATABASE_URL: postgresql://qalbu:${POSTGRES_PASSWORD}@postgres:5432/qalbu
       OLLAMA_BASE_URL: http://ollama:11434
+      # lighttpd appends Forwarded: for=... so rate limiting is per client, not per proxy.
+      TRUST_PROXY_HEADERS: "1"
     expose:
       - "8000"
     depends_on:
