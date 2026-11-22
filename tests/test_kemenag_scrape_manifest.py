@@ -12,6 +12,7 @@ from scripts.scrape_kemenag_manifest import (
 )
 
 MANIFEST = Path(__file__).parents[1] / "data/manifests/kemenag_reflection_verses.json"
+CORPUS_MANIFEST = Path(__file__).parents[1] / "data/manifests/kemenag_corpus_verses.json"
 
 
 def test_requested_manifest_expands_to_all_unique_verses():
@@ -42,6 +43,7 @@ def test_kemenag_payload_keeps_provenance_and_tafsir():
         categories=["rasa_bersalah"],
     )
     assert document["source"]["quran"] == "Quran Kemenag"
+    assert document["surah_name"] == "Surah 39"
     assert document["source"]["tafsir"] == "Tafsir Kemenag (ringkas), Tafsir Kemenag (tahlili)"
     assert document["metadata"]["source_authority"] == "LPMQ Kementerian Agama RI"
     assert {child["chunk_type"] for child in children} == {
@@ -123,3 +125,30 @@ def test_scraper_repairs_a_missing_child_on_an_existing_parent():
         if chunk_type != "themes"
     ]
     assert keys_needing_sync([key], documents, chunks) == [key]
+
+
+def test_corpus_manifest_supplies_the_surah_name():
+    manifest = json.loads(CORPUS_MANIFEST.read_text(encoding="utf-8"))
+    document, _ = payload_to_document(
+        "39:53",
+        {
+            "surah_payload": {"Text MSI Usmani": "arabic", "Terjemahan": "translation"},
+            "tafsir_payload": {},
+        },
+        manifest,
+    )
+
+    assert document["surah_name"] == manifest["surah_names"]["39"]
+
+
+def test_mojibake_manifest_name_falls_back_to_a_plain_label():
+    document, _ = payload_to_document(
+        "39:53",
+        {
+            "surah_payload": {"Text MSI Usmani": "arabic", "Terjemahan": "translation"},
+            "tafsir_payload": {},
+        },
+        {"corpus": "qalbu-kemenag-v1", "version": "test", "surah_names": {"39": "Az-Zumar\ufffd"}},
+    )
+
+    assert document["surah_name"] == "Surah 39"

@@ -26,6 +26,14 @@ def is_official_provenance(metadata: dict[str, Any]) -> bool:
     )
 
 
+def _surah_name(surah: int, manifest: dict[str, Any]) -> str:
+    """Prefer the manifest name, but never show mojibake from the old scrape."""
+    candidate = str(manifest.get("surah_names", {}).get(str(surah)) or "")
+    if candidate and "\ufffd" not in candidate and "?" not in candidate:
+        return candidate
+    return SURAH_NAMES.get(surah, f"Surah {surah}")
+
+
 def payload_to_document(
     key: str,
     row: dict[str, Any],
@@ -56,8 +64,7 @@ def payload_to_document(
     document = {
         "id": document_id,
         "surah_number": surah,
-        "surah_name": text(surah_payload, "Nama Surah", "Nama Surat", "Surah Name")
-        or SURAH_NAMES.get(surah, f"Surah {surah}"),
+        "surah_name": _surah_name(surah, manifest),
         "ayah_start": ayah,
         "ayah_end": ayah,
         "arabic_text": arabic,
