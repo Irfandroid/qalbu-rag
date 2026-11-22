@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 
+from app.api import dependencies
 from app.api.dependencies import get_rag
 from app.core.config import get_settings
 from app.main import app
@@ -52,3 +53,20 @@ def test_chat_reports_missing_configuration_as_503(monkeypatch):
     assert response.status_code == 503
     assert response.json()["detail"]["code"] == "RAG_UNAVAILABLE"
     get_settings.cache_clear()
+
+
+def test_dataset_catalog_reports_unavailable_database(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "postgresql://unused/unused")
+    get_settings.cache_clear()
+
+    async def unavailable(*args):
+        raise ConnectionError("database is down")
+
+    monkeypatch.setattr(dependencies, "chunk_type_counts", unavailable)
+    try:
+        response = TestClient(app).get("/api/v1/dataset/verses")
+    finally:
+        get_settings.cache_clear()
+
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "DATASET_CATALOG_UNAVAILABLE"

@@ -124,6 +124,7 @@ manager, jangan commit ke Git. Compose meng-override host `postgres`/`ollama` se
 | `MIN_RETRIEVAL_SCORE`, `TOP_K_RETRIEVAL`, `RETRIEVAL_PARENT_K` | Batas retrieval |
 | `REQUEST_TIMEOUT_SECONDS` | Batas satu permintaan chat; naikkan untuk CPU lambat |
 | `ALLOWED_ORIGINS` | Origin frontend yang diizinkan CORS |
+| `TRUST_PROXY_HEADERS` | `1` hanya jika reverse proxy tepercaya menambahkan header `Forwarded`; Compose mengesetnya |
 | `CRISIS_LINE`, `CRISIS_LINE_LABEL` | Kontak bantuan yang harus diverifikasi |
 
 `TOP_K_RETRIEVAL` adalah jumlah minimum child yang diminta dari vector search. Runtime melakukan

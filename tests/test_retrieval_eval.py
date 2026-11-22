@@ -4,12 +4,18 @@ import pytest
 
 from app.models.quran import QuranDocument
 from evaluation.retrieval_eval import (
+    RAW_SCRAPE,
     LocalRepository,
     load_cases,
     load_corpus,
     ndcg_at,
     recall_at,
     reciprocal_rank,
+)
+
+requires_scrape = pytest.mark.skipif(
+    not RAW_SCRAPE.exists(),
+    reason="local Kemenag scrape is gitignored; run the scraper or copy it to data/raw",
 )
 
 
@@ -58,6 +64,7 @@ async def test_local_repository_orders_children_by_cosine_and_keeps_metadata():
     assert results[0].score == pytest.approx(0.9939, abs=1e-4)
 
 
+@requires_scrape
 def test_local_corpus_rebuilds_every_verse_with_tafsir():
     documents, chunks, verse_by_parent = load_corpus()
 
@@ -72,6 +79,7 @@ def test_local_corpus_rebuilds_every_verse_with_tafsir():
     }
 
 
+@requires_scrape
 def test_every_label_is_answerable_in_the_local_corpus():
     _, _, verse_by_parent = load_corpus()
     corpus_keys = set(verse_by_parent.values())

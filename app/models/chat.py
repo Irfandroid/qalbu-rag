@@ -26,7 +26,6 @@ class QuranEvidence(QuranReference):
     tafsir: str | None = None
     source_status: str
     themes: list[str] = Field(default_factory=list)
-    score: float | None = None
 
 
 class QalbuDraft(BaseModel):

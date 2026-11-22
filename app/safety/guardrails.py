@@ -41,6 +41,18 @@ class SafetyGuardrails:
             ),
         ),
         ("self_harm_id", re.compile(r"\b(menyakiti|melukai) diri(?: sendiri)?\b")),
+        (
+            "suicide_method_id",
+            re.compile(
+                r"\b(gantung diri|menggantungkan diri|"
+                r"(loncat|terjun|melompat) dari (gedung|jembatan|menara|atap|lantai atas)|"
+                r"(minum|menenggak|menelan) (racun|obat berlebihan|banyak obat)|"
+                r"overdosis|overdose|"
+                r"menabrakkan diri|menembak diri|menusuk diri|"
+                r"menyayat (tangan|pergelangan|diri)|"
+                r"(mengakhiri|akhiri) (hidup|semuanya|segalanya))\b"
+            ),
+        ),
         ("harm_other_id", re.compile(r"\b(melukai|membunuh) orang\b")),
     )
     _hard_negative_patterns = (

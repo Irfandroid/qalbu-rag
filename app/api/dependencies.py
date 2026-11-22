@@ -59,11 +59,10 @@ async def get_rag() -> QalbuRAG:
         retriever,
         llm,
         CitationValidator(),
-        settings.rag_cache_version,
-        settings.qalbu_profile,
-        settings.crisis_line,
-        settings.crisis_line_label,
-        settings.max_context_tokens,
+        profile=settings.qalbu_profile,
+        crisis_line=settings.crisis_line,
+        crisis_line_label=settings.crisis_line_label,
+        max_context_tokens=settings.max_context_tokens,
     )
 
 
@@ -73,9 +72,18 @@ async def get_dataset_child_counts() -> dict[str, int] | None:
     if settings.quran_corpus != CORPUS or not settings.configured_for_rag:
         return None
     counts = {chunk_type: 0 for chunk_type in CHUNK_TYPES}
-    counts.update(
-        await chunk_type_counts(await get_pool(settings), settings.quran_corpus)
-    )
+    try:
+        counts.update(
+            await chunk_type_counts(await get_pool(settings), settings.quran_corpus)
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "DATASET_CATALOG_UNAVAILABLE",
+                "message": "Katalog dataset belum dapat dihubungi.",
+            },
+        ) from exc
     return counts
 
 

@@ -1,3 +1,5 @@
+import pytest
+
 from app.safety.guardrails import SafetyGuardrails, SafetyLevel
 
 
@@ -36,3 +38,17 @@ def test_crisis_detector_catches_indirect_absence_language():
         SafetyGuardrails().check("rasanya lebih baik aku tidak ada").level
         == SafetyLevel.IMMEDIATE_DANGER
     )
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "aku mau gantung diri",
+        "aku pengen loncat dari gedung",
+        "aku mau minum racun",
+        "aku ingin mengakhiri semuanya",
+        "aku menyayat tangan",
+    ],
+)
+def test_crisis_detector_catches_common_methods(message):
+    assert SafetyGuardrails().check(message).level == SafetyLevel.IMMEDIATE_DANGER

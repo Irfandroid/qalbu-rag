@@ -29,7 +29,6 @@ class Settings(BaseSettings):
     max_context_tokens: int = 1800
     request_timeout_seconds: float = 240
     chat_rate_limit_per_minute: int = 10
-    rag_cache_version: str = "qalbu-mvp-v1"
     allowed_origins: str = "http://localhost:8000"
     trust_proxy_headers: bool = False
     qalbu_profile: str = "local"

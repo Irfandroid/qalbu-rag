@@ -14,16 +14,6 @@ from app.rag.query_processing import Intent, IntentDecision
 from app.safety.guardrails import SafetyDecision, SafetyLevel
 
 
-def crisis_response(decision: SafetyDecision) -> QalbuResponse:
-    return QalbuResponse(
-        answer=decision.response or messages.IMMEDIATE_DANGER_FALLBACK,
-        references=[],
-        safety_note=messages.IMMEDIATE_DANGER_SAFETY_NOTE,
-        mode="crisis",
-        reason_code="immediate_danger",
-    )
-
-
 def crisis_event(
     decision: SafetyDecision,
     crisis_line: str | None,
@@ -67,16 +57,6 @@ def no_context_response() -> QalbuResponse:
         safety_note=None,
         mode="sources_only",
         reason_code="no_relevant_context",
-    )
-
-
-def translation_unavailable_response(documents: list[QuranDocument]) -> QalbuResponse:
-    return QalbuResponse(
-        answer=messages.TRANSLATION_UNAVAILABLE,
-        references=_references(documents),
-        safety_note=messages.TRANSLATION_UNAVAILABLE_NOTE,
-        mode="sources_only",
-        reason_code="verified_translation_unavailable",
     )
 
 

@@ -7,18 +7,6 @@ from pydantic import BaseModel, Field
 
 from app.quran.themes import THEMES
 
-_NON_REFLECTION_TOPICS = (
-    "bitcoin",
-    "kripto",
-    "crypto",
-    "saham",
-    "forex",
-    "harga emas",
-    "cuaca",
-    "skor pertandingan",
-    "kode python",
-    "javascript",
-)
 _REAL_TIME_TERMS = (
     "hari ini",
     "sekarang",
@@ -260,13 +248,3 @@ def _score_intents(understanding: QueryUnderstanding) -> dict[Intent, int]:
     if any(term in normalized for term in _REAL_TIME_TERMS):
         scores[Intent.OUT_OF_SCOPE] += REAL_TIME_WEIGHT
     return scores
-
-
-def is_out_of_scope(query: str) -> bool:
-    """Reject obvious factual/tool queries unless the user also expresses distress."""
-    understanding = understand_query(query)
-    if understanding.possible_themes:
-        return False
-    return classify_intent(query).primary_intent == Intent.OUT_OF_SCOPE or any(
-        topic in understanding.normalized_query for topic in _NON_REFLECTION_TOPICS
-    )

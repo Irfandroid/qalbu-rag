@@ -6,7 +6,6 @@ reading orchestration code. Generated reflections never come from here.
 
 # Safety
 IMMEDIATE_DANGER_FALLBACK = "Jika ada bahaya segera, hubungi layanan darurat setempat."
-IMMEDIATE_DANGER_SAFETY_NOTE = "Dukungan segera disarankan."
 HUMAN_SUPPORT_NOTE = (
     "Jika keadaan terasa makin berat, hubungi orang tepercaya atau tenaga "
     "kesehatan mental yang dapat mendampingi secara langsung."
@@ -18,16 +17,8 @@ NO_RELEVANT_CONTEXT = (
     "Coba ceritakan kembali dengan kata yang lebih spesifik."
 )
 
-# The chat endpoint and the SSE endpoint intentionally expose different copy
-# lengths: the SSE bubble is compact, the JSON endpoint has room for context.
-TRANSLATION_UNAVAILABLE = (
-    "Terjemahan Indonesia terverifikasi belum tersedia pada sumber aktif. "
-    "Teks Arab dan tafsir sumber tetap ditampilkan tanpa dibuatkan terjemahan "
-    "atau refleksi oleh model."
-)
-TRANSLATION_UNAVAILABLE_NOTE = (
-    "Dataset aktif adalah sumber komunitas, bukan sumber resmi Kemenag."
-)
+# The SSE endpoint uses a compact bubble; this longer copy is for future
+# non-streaming clients.
 TRANSLATION_UNAVAILABLE_BRIEF = (
     "Terjemahan Indonesia terverifikasi belum tersedia. "
     "Qalbu tidak akan menerjemahkan atau membuat refleksi dari model."

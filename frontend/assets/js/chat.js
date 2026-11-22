@@ -77,6 +77,7 @@ async function submit(value) {
       if (event === "done" && settled) return;
       handleStreamEvent(event, data, markSettled);
     });
+    if (!settled) renderer.renderError(GENERIC_ERROR_MESSAGE);
   } catch (error) {
     renderer.renderError(
       error instanceof TypeError

@@ -23,3 +23,7 @@ __pycache__
 *.py[cod]
 *.log*
 data/temporary/chunks.json
+data/external
+evaluation/.cache
+docs
+tests

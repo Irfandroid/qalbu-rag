@@ -43,4 +43,3 @@ class TTLCache(Generic[T]):
 
 query_embedding_cache: TTLCache[list[float]] = TTLCache(ttl_seconds=900, max_entries=500)
 llm_response_cache: TTLCache[dict[str, object]] = TTLCache(ttl_seconds=3600, max_entries=500)
-rag_response_cache: TTLCache[dict[str, object]] = TTLCache(ttl_seconds=900, max_entries=500)

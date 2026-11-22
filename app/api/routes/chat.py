@@ -13,10 +13,12 @@ from app.core.config import get_settings
 from app.core.rate_limit import InMemoryRateLimiter
 from app.models.chat import ChatRequest
 from app.rag.pipeline import QalbuRAG
+from app.safety.guardrails import SafetyGuardrails, SafetyLevel
 
 router = APIRouter(tags=["chat"])
 logger = logging.getLogger(__name__)
 rate_limiter = InMemoryRateLimiter(get_settings().chat_rate_limit_per_minute)
+safety = SafetyGuardrails()
 
 
 def _client_ip(request: Request) -> str:
@@ -66,7 +68,10 @@ def _error_event(code: str, message: str, request_id: str) -> str:
 
 
 def _done_event(request_id: str) -> str:
-    return _sse("done", {"request_id": request_id, "profile": "unknown"})
+    return _sse(
+        "done",
+        {"request_id": request_id, "profile": get_settings().qalbu_profile},
+    )
 
 
 @router.post("/api/v1/chat", response_class=StreamingResponse)
@@ -75,7 +80,9 @@ async def stream_chat(
     http_request: Request,
     rag: QalbuRAG = Depends(get_rag),  # noqa: B008
 ) -> StreamingResponse:
-    _check_rate_limit(http_request)
+    # Crisis messages must never be refused by quota; the gate is local and cheap.
+    if safety.check(request.message).level != SafetyLevel.IMMEDIATE_DANGER:
+        _check_rate_limit(http_request)
     request_id = str(uuid4())
 
     async def events() -> AsyncIterator[str]:

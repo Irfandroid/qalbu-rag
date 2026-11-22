@@ -8,10 +8,8 @@ reaches an external provider before the safety gate and intent router agree.
 import logging
 import time
 from collections.abc import AsyncIterator
-from hashlib import sha256
 from typing import Any
 
-from app.core.cache import rag_response_cache
 from app.models.chat import ChatRequest, QalbuResponse
 from app.models.quran import QuranDocument
 from app.models.rag import RetrievalResult
@@ -40,7 +38,6 @@ class QalbuRAG:
         retriever: QuranRetriever,
         llm: LLMProvider,
         validator: CitationValidator,
-        cache_version: str = "sample-v1",
         profile: str = "local",
         crisis_line: str | None = None,
         crisis_line_label: str = "Layanan darurat setempat",
@@ -50,67 +47,11 @@ class QalbuRAG:
         self.retriever = retriever
         self.llm = llm
         self.validator = validator
-        self.cache_version = f"{cache_version}:mvp-v1"
         self.profile = profile
         self.crisis_line = crisis_line
         self.crisis_line_label = crisis_line_label
         self.max_context_tokens = max_context_tokens
         self.max_answer_tokens = 72
-
-    async def retrieve(
-        self, query: str, request_id: str
-    ) -> tuple[list[RetrievalResult], list[QuranDocument]]:
-        """Retrieve parents for callers that only need search results."""
-        return await self._retrieve(query, request_id, classify_intent(query))
-
-    async def ask(self, query: str, request_id: str) -> QalbuResponse:
-        decision = self.safety.check(query)
-        if decision.level == SafetyLevel.IMMEDIATE_DANGER:
-            return responses.crisis_response(decision)
-
-        intent = classify_intent(query)
-        if not intent.requires_quran:
-            return responses.scope_limit_response(intent)
-
-        cache_key = self._cache_key(query)
-        cached = rag_response_cache.get(cache_key)
-        if cached is not None:
-            logger.info("rag_cache_hit request_id=%s", request_id)
-            return QalbuResponse.model_validate(cached)
-
-        started = time.perf_counter()
-        matches, documents = await self._retrieve(query, request_id, intent)
-        fallback = self._fallback_before_generation(documents, decision.level)
-        if fallback is not None:
-            return fallback
-
-        try:
-            validated = await self._generate_validated(
-                user_query=query,
-                generation_query=f"Pesan pengguna: {query}",
-                documents=documents,
-                max_tokens=self.max_answer_tokens,
-                request_id=request_id,
-            )
-        except Exception:
-            logger.exception("generation_failed_sources_only request_id=%s", request_id)
-            return self._sources_only(documents, decision.level)
-
-        if validated is None:
-            logger.warning("ungrounded_llm_response request_id=%s", request_id)
-            return self._sources_only(documents, decision.level)
-
-        logger.info(
-            "rag_complete request_id=%s matches=%s parents=%s latency_ms=%s citations=%s",
-            request_id,
-            len(matches),
-            [document.id for document in documents],
-            self._elapsed_ms(started),
-            len(validated.references),
-        )
-        validated = self._with_distress_note(validated, decision.level)
-        rag_response_cache.set(cache_key, validated.model_dump())
-        return validated
 
     async def stream_events(
         self, request: ChatRequest, request_id: str
@@ -243,21 +184,6 @@ class QalbuRAG:
             prompt = build_repair_query(generation_query, validated, report)
         return None
 
-    def _fallback_before_generation(
-        self,
-        documents: list[QuranDocument],
-        safety_level: SafetyLevel,
-    ) -> QalbuResponse | None:
-        """Return a non-generated response when retrieval cannot ground an answer."""
-        if not documents:
-            return responses.no_context_response()
-        if responses.has_no_verified_translation(documents):
-            draft = responses.translation_unavailable_response(documents)
-            return self._with_distress_note(
-                self.validator.validate(draft, documents), safety_level
-            )
-        return None
-
     def _sources_only(
         self,
         documents: list[QuranDocument],
@@ -277,10 +203,6 @@ class QalbuRAG:
         return self._with_distress_note(
             self.validator.validate(draft, documents), safety_level
         )
-
-    def _cache_key(self, query: str) -> str:
-        versioned_query = f"{self.cache_version}\0{query.strip().lower()}"
-        return sha256(versioned_query.encode()).hexdigest()
 
     def _done_payload(
         self,

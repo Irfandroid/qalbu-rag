@@ -1,10 +1,11 @@
 import pytest
 
-from app.models.chat import QalbuResponse, QuranReference
+from app.models.chat import ChatRequest, QalbuResponse, QuranReference
 from app.models.quran import QuranDocument
 from app.models.rag import RetrievalResult
 from app.rag.citation_validator import CitationValidator
 from app.rag.pipeline import QalbuRAG
+from app.rag.query_processing import classify_intent
 from app.safety.guardrails import SafetyGuardrails, SafetyLevel
 
 SOURCE_ID = "qalbu-seed-013-028"
@@ -86,12 +87,22 @@ def build_rag(retriever, llm) -> QalbuRAG:
     )
 
 
+async def first_response(rag: QalbuRAG, message: str) -> dict:
+    events = [
+        payload
+        async for event, payload in rag.stream_events(ChatRequest(message=message), "test")
+        if event == "response"
+    ]
+    return events[0]
+
+
 @pytest.mark.asyncio
 async def test_retrieval_returns_vector_parents():
     repository = Repository()
     rag = build_rag(VectorRetriever(repository), FailingLLM())
 
-    results, documents = await rag.retrieve("Aku bingung dengan tujuan hidup", "test")
+    query = "Aku bingung dengan tujuan hidup"
+    results, documents = await rag._retrieve(query, "test", classify_intent(query))
 
     assert results[0].parent_id == SOURCE_ID
     assert [document.id for document in documents] == [SOURCE_ID]
@@ -131,11 +142,11 @@ async def test_generation_retries_once_when_first_draft_ignores_context():
 async def test_generator_failure_returns_retrieved_sources():
     rag = build_rag(VectorRetriever(Repository()), FailingLLM())
 
-    response = await rag.ask("Aku merasa hidup berat", "test-fallback")
+    result = await first_response(rag, "Aku merasa hidup berat")
 
-    assert "Refleksi AI sedang tidak tersedia" in response.answer
-    assert response.references[0].parent_id == SOURCE_ID
-    assert response.evidence
+    assert "Refleksi AI sedang tidak tersedia" in result["answer"]
+    assert result["references"][0]["parent_id"] == SOURCE_ID
+    assert result["evidence"]
 
 
 @pytest.mark.asyncio
@@ -149,8 +160,15 @@ async def test_grounded_empathic_response_is_not_rejected_for_missing_exact_quer
     )
     rag = build_rag(VectorRetriever(Repository()), llm)
 
-    response = await rag.ask("Aku merasa hidup tidak bermakna", "test-quality-gate")
+    response = await rag._generate_validated(
+        user_query="Aku merasa hidup tidak bermakna",
+        generation_query="Pesan pengguna: Aku merasa hidup tidak bermakna",
+        documents=[source()],
+        max_tokens=72,
+        request_id="test-quality-gate",
+    )
 
+    assert response is not None
     assert response.answer == answer
     assert llm.calls == 1
 
@@ -159,10 +177,10 @@ async def test_grounded_empathic_response_is_not_rejected_for_missing_exact_quer
 async def test_out_of_scope_query_is_rejected_before_external_retrieval():
     rag = build_rag(ExplodingRetriever(), FailingLLM())  # type: ignore[arg-type]
 
-    response = await rag.ask("Berapa harga Bitcoin besok?", "test-scope")
+    result = await first_response(rag, "Berapa harga Bitcoin besok?")
 
-    assert "di luar ruang refleksi" in response.answer
-    assert response.references == []
+    assert "di luar ruang refleksi" in result["answer"]
+    assert result["references"] == []
 
 
 @pytest.mark.asyncio
@@ -176,12 +194,12 @@ async def test_out_of_scope_query_is_rejected_before_external_retrieval():
 async def test_non_quran_intents_do_not_call_external_retrieval(query):
     rag = build_rag(ExplodingRetriever(), FailingLLM())  # type: ignore[arg-type]
 
-    response = await rag.ask(query, "test-non-quran")
+    result = await first_response(rag, query)
 
-    assert response.references == []
-    assert "ruang refleksi" in response.answer
-    assert response.mode == "scope_limit"
-    assert response.reason_code == "scope_limit"
+    assert result["references"] == []
+    assert "ruang refleksi" in result["answer"]
+    assert result["mode"] == "scope_limit"
+    assert result["reason_code"] == "scope_limit"
 
 
 def test_high_distress_adds_human_support_note():

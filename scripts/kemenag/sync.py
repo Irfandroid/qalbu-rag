@@ -230,3 +230,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     asyncio.run(run(args.dry_run, args.manifest))
+
+
+if __name__ == "__main__":
+    main()

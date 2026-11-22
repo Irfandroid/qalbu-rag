@@ -4,7 +4,6 @@ from app.rag.query_processing import (
     Intent,
     classify_intent,
     enrich_query,
-    is_out_of_scope,
     understand_query,
 )
 
@@ -56,11 +55,11 @@ def test_generic_tomorrow_does_not_trigger_future_anxiety_theme():
     query, themes = enrich_query("Berapa harga Bitcoin besok?")
     assert query == "Berapa harga Bitcoin besok?"
     assert themes == []
-    assert is_out_of_scope(query)
+    assert not classify_intent(query).requires_quran
 
 
 def test_financial_context_with_expressed_distress_remains_reflective():
-    assert not is_out_of_scope("Aku cemas karena harga Bitcoin jatuh")
+    assert classify_intent("Aku cemas karena harga Bitcoin jatuh").requires_quran
 
 
 def test_emptiness_terms_add_theme_hint():
