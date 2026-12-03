@@ -26,6 +26,9 @@ def _document_input(text: str) -> str:
 
 
 class OllamaEmbeddingProvider:
+    name = "ollama"
+    manifest_version = OLLAMA_EMBEDDING_MANIFEST_VERSION
+
     def __init__(
         self,
         base_url: str = "http://localhost:11434",
@@ -41,6 +44,9 @@ class OllamaEmbeddingProvider:
         self.timeout_seconds = timeout_seconds
         self.max_retries = max_retries
         self.client = client
+
+    def fingerprint(self, content: str) -> str:
+        return embedding_fingerprint(self.model, self.dimensions, content)
 
     async def embed_query(self, text: str) -> list[float]:
         key = sha256(

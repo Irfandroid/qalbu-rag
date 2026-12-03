@@ -93,3 +93,14 @@ as $$
   order by c.embedding <=> query_embedding
   limit least(greatest(match_count, 1), 100);
 $$;
+
+create table if not exists public.qalbu_sync_state (
+  id text primary key,
+  last_heartbeat_at timestamptz,
+  last_attempt_at timestamptz,
+  last_success_at timestamptz,
+  checked_count integer not null default 0,
+  updated_count integer not null default 0,
+  manifest_version text,
+  error text
+);

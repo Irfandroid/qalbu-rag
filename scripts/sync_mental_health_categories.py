@@ -8,10 +8,7 @@ from typing import Any
 from app.core.config import Settings, get_settings
 from app.database.postgres import close_pool, get_pool
 from app.database.queries import vector_literal
-from app.providers.embeddings.ollama import (
-    OllamaEmbeddingProvider,
-    embedding_fingerprint,
-)
+from app.providers.factory import build_embedding_provider, embedding_identity
 from scripts.kemenag.categories import (
     category_index,
     labelled_content,
@@ -21,6 +18,7 @@ from scripts.kemenag.categories import (
 from scripts.kemenag.config import ROOT
 from scripts.kemenag.db import corpus_rows
 from scripts.kemenag.documents import is_official_provenance
+from scripts.kemenag.sync import vector_source_changed
 
 LOCAL_CHILDREN = ROOT / "data/processed/kemenag_portal_seed_children.json"
 EMBEDDING_BATCH_SIZE = 16
@@ -41,8 +39,8 @@ def local_dry_run(manifest: dict[str, Any]) -> None:
 
 async def sync() -> None:
     settings = get_settings()
-    if not settings.database_url:
-        raise RuntimeError("DATABASE_URL is required")
+    if not settings.database_dsn:
+        raise RuntimeError("DATABASE_URL or SUPABASE_DB_URL is required")
 
     manifest = load_category_manifest()
     by_verse, pending = category_index(manifest)
@@ -50,6 +48,12 @@ async def sync() -> None:
     try:
         documents = await corpus_rows(pool, "quran_documents", manifest["corpus"])
         chunks = await corpus_rows(pool, "quran_chunks", manifest["corpus"])
+        configured = embedding_identity(settings)
+        if vector_source_changed(chunks, configured):
+            raise RuntimeError(
+                "Corpus vectors were built with a different embedding provider; "
+                "run `python -m scripts.kemenag.sync --reembed` first."
+            )
         if any(
             not is_official_provenance(document.get("metadata") or {})
             for document in documents
@@ -139,12 +143,7 @@ async def _reembed_chunks(
     settings: Settings,
     manifest: dict[str, Any],
 ) -> None:
-    provider = OllamaEmbeddingProvider(
-        settings.ollama_base_url,
-        settings.ollama_embedding_model,
-        settings.embedding_dimensions,
-        settings.request_timeout_seconds,
-    )
+    provider = build_embedding_provider(settings)
     embeddings: list[list[float]] = []
     for start in range(0, len(to_embed), EMBEDDING_BATCH_SIZE):
         batch = [item[1] for item in to_embed[start : start + EMBEDDING_BATCH_SIZE]]
@@ -166,15 +165,11 @@ async def _reembed_chunks(
                 content,
                 metadata,
                 vector_literal(vector),
-                "ollama",
-                settings.ollama_embedding_model,
+                provider.name,
+                provider.model,
                 manifest["version"],
-                settings.embedding_dimensions,
-                embedding_fingerprint(
-                    settings.ollama_embedding_model,
-                    settings.embedding_dimensions,
-                    content,
-                ),
+                provider.dimensions,
+                provider.fingerprint(content),
                 chunk["id"],
             )
             for (chunk, content, metadata), vector in zip(

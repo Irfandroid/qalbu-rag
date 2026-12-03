@@ -8,10 +8,8 @@ from typing import Any
 
 from app.core.config import Settings, get_settings
 from app.database.postgres import close_pool, get_pool
-from app.providers.embeddings.ollama import (
-    OllamaEmbeddingProvider,
-    embedding_fingerprint,
-)
+from app.providers.embeddings.base import EmbeddingProvider
+from app.providers.factory import build_embedding_provider, embedding_identity
 from app.quran.catalog import expand_ranges, parent_id
 from scripts.kemenag.cache import load_cache, save_cache
 from scripts.kemenag.categories import category_index, load_category_manifest
@@ -27,26 +25,45 @@ from scripts.kemenag.parsing import number
 from scripts.kemenag.portal import KemenagPortalClient
 
 DOCUMENT_COLUMNS = "id,metadata,arabic_text,translation,tafsir,themes"
-CHUNK_COLUMNS = "id,parent_id,chunk_type,metadata"
+CHUNK_COLUMNS = "id,parent_id,chunk_type,metadata,embedding_provider,embedding_model"
 
 
-async def run(dry_run: bool, manifest_path: Path = DEFAULT_MANIFEST) -> None:
+async def run(
+    dry_run: bool, manifest_path: Path = DEFAULT_MANIFEST, reembed: bool = False
+) -> None:
     manifest_path = manifest_path.resolve()
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     requested = expand_ranges(manifest["ranges"])
     settings = get_settings()
-    if not settings.database_url:
-        raise RuntimeError("DATABASE_URL wajib dikonfigurasi")
+    if not settings.database_dsn:
+        raise RuntimeError("DATABASE_URL atau SUPABASE_DB_URL wajib dikonfigurasi")
 
     pool = await get_pool(settings)
     try:
-        await _sync(manifest, requested, settings, pool, dry_run, manifest_path)
+        await _sync(manifest, requested, settings, pool, dry_run, manifest_path, reembed)
     finally:
         await close_pool()
 
 
+def vector_source_changed(
+    existing_chunks: list[dict[str, Any]], configured: tuple[str, str]
+) -> bool:
+    """True when stored vectors came from a different provider/model."""
+    stored = {
+        (chunk.get("embedding_provider"), chunk.get("embedding_model"))
+        for chunk in existing_chunks
+    }
+    return bool(existing_chunks) and stored != {configured}
+
+
 async def _sync(
-    manifest, requested, settings: Settings, pool, dry_run: bool, manifest_path: Path
+    manifest,
+    requested,
+    settings: Settings,
+    pool,
+    dry_run: bool,
+    manifest_path: Path,
+    reembed: bool,
 ) -> None:
     existing_documents = await corpus_rows(
         pool, "quran_documents", manifest["corpus"], DOCUMENT_COLUMNS
@@ -54,9 +71,20 @@ async def _sync(
     existing_chunks = await corpus_rows(
         pool, "quran_chunks", manifest["corpus"], CHUNK_COLUMNS
     )
-    pending = keys_needing_sync(
-        requested, existing_documents, existing_chunks, manifest["corpus"]
+    pending = (
+        requested
+        if reembed
+        else keys_needing_sync(
+            requested, existing_documents, existing_chunks, manifest["corpus"]
+        )
     )
+    configured = embedding_identity(settings)
+    if vector_source_changed(existing_chunks, configured):
+        print(
+            f"Embedding provider changed to {configured[0]}:{configured[1]}; "
+            "re-embedding all verses."
+        )
+        pending = requested
     _report_plan(manifest, requested, pending)
     if dry_run:
         return
@@ -76,7 +104,8 @@ async def _sync(
 
     child_counts = validate_chunk_rows(rows, pending)
     chunks = [child for _, row_chunks in rows for child in row_chunks]
-    await _embed_chunks(chunks, settings, manifest["version"])
+    provider = build_embedding_provider(settings)
+    await _embed_chunks(chunks, provider, manifest["version"])
     await upsert_documents(pool, [parent for parent, _ in rows])
     await upsert_chunks(pool, chunks)
     await _delete_stale_rows(
@@ -166,31 +195,25 @@ def _fetch_verses_by_surah(
 
 
 async def _embed_chunks(
-    chunks: list[dict[str, Any]], settings: Settings, manifest_version: str
+    chunks: list[dict[str, Any]], provider: EmbeddingProvider, manifest_version: str
 ) -> None:
-    provider = OllamaEmbeddingProvider(
-        settings.ollama_base_url,
-        settings.ollama_embedding_model,
-        settings.embedding_dimensions,
-        settings.request_timeout_seconds,
-    )
     embeddings: list[list[float]] = []
-    for start in range(0, len(chunks), EMBEDDING_BATCH_SIZE):
-        batch = [child["content"] for child in chunks[start : start + EMBEDDING_BATCH_SIZE]]
+    # Jina's free key allows 100K TPM; pace smaller batches instead of tripping 429.
+    batch_size = 8 if provider.name == "jina" else EMBEDDING_BATCH_SIZE
+    for start in range(0, len(chunks), batch_size):
+        batch = [child["content"] for child in chunks[start : start + batch_size]]
         embeddings.extend(await provider.embed_documents(batch))
+        if provider.name == "jina" and start + batch_size < len(chunks):
+            await asyncio.sleep(2)
     for child, vector in zip(chunks, embeddings, strict=True):
         child.update(
             {
                 "embedding": vector,
-                "embedding_provider": "ollama",
-                "embedding_model": settings.ollama_embedding_model,
+                "embedding_provider": provider.name,
+                "embedding_model": provider.model,
                 "embedding_version": manifest_version,
-                "embedding_dimensions": settings.embedding_dimensions,
-                "embedding_fingerprint": embedding_fingerprint(
-                    settings.ollama_embedding_model,
-                    settings.embedding_dimensions,
-                    child["content"],
-                ),
+                "embedding_dimensions": provider.dimensions,
+                "embedding_fingerprint": provider.fingerprint(child["content"]),
             }
         )
 
@@ -223,13 +246,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument(
+        "--reembed",
+        action="store_true",
+        help="Re-fetch and re-embed every manifest verse (use after switching providers).",
+    )
+    parser.add_argument(
         "--manifest",
         type=Path,
         default=DEFAULT_MANIFEST,
         help="Manifest path, defaulting to the reflection subset manifest.",
     )
     args = parser.parse_args()
-    asyncio.run(run(args.dry_run, args.manifest))
+    asyncio.run(run(args.dry_run, args.manifest, args.reembed))
 
 
 if __name__ == "__main__":

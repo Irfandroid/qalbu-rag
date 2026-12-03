@@ -54,3 +54,4 @@ data/evaluation/equran_seed_report.json
 data/evaluation/kemenag_portal_seed_report.json
 evaluation/.cache/
 evaluation/retrieval-report.json
+supabase/.temp/

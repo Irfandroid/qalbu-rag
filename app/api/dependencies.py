@@ -6,8 +6,7 @@ from app.core.config import get_settings
 from app.database.postgres import get_pool
 from app.database.queries import PostgresQuranRepository, chunk_type_counts
 from app.models.quran import QuranDocument
-from app.providers.embeddings.ollama import OllamaEmbeddingProvider
-from app.providers.llm.ollama import OllamaProvider
+from app.providers.factory import build_embedding_provider, build_llm_provider
 from app.quran.catalog import (
     CHUNK_TYPES,
     CORPUS,
@@ -30,23 +29,22 @@ async def get_rag() -> QalbuRAG:
             status_code=503,
             detail={
                 "code": "RAG_UNAVAILABLE",
-                "message": "DATABASE_URL wajib dikonfigurasi.",
+                "message": "DATABASE_URL atau SUPABASE_DB_URL wajib dikonfigurasi.",
             },
         )
     pool = await get_pool(settings)
     repository = PostgresQuranRepository(pool, settings.quran_corpus)
-    embeddings = OllamaEmbeddingProvider(
-        settings.ollama_base_url,
-        settings.ollama_embedding_model,
-        settings.embedding_dimensions,
-        settings.request_timeout_seconds,
-    )
-    llm = OllamaProvider(
-        settings.ollama_base_url,
-        settings.ollama_model,
-        settings.request_timeout_seconds,
-        num_ctx=settings.ollama_num_ctx,
-    )
+    try:
+        embeddings = build_embedding_provider(settings)
+        llm = build_llm_provider(settings)
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "PROVIDER_UNAVAILABLE",
+                "message": "Provider AI belum dikonfigurasi dengan lengkap.",
+            },
+        ) from exc
     retriever = QuranRetriever(
         embeddings,
         repository,

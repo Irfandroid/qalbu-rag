@@ -12,4 +12,6 @@ async def health() -> dict[str, str]:
         "status": "ok",
         "rag": "configured" if settings.configured_for_rag else "configuration_required",
         "corpus": settings.quran_corpus,
+        "llm": settings.llm_provider,
+        "embeddings": settings.embedding_provider,
     }

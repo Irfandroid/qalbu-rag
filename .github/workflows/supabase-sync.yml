@@ -1,0 +1,45 @@
+name: Supabase corpus sync
+
+on:
+  schedule:
+    # 09:17 WIB. GitHub may delay scheduled runs; the job is idempotent.
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qalbu-supabase-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      QALBU_CORPUS: qalbu-kemenag-v1
+      EMBEDDING_PROVIDER: jina
+      JINA_API_KEY: ${{ secrets.JINA_API_KEY }}
+      JINA_EMBEDDING_MODEL: jina-embeddings-v5-text-small
+      EMBEDDING_DIMENSIONS: "768"
+      KEMENAG_USERNAME: ${{ secrets.KEMENAG_USERNAME }}
+      KEMENAG_PASSWORD: ${{ secrets.KEMENAG_PASSWORD }}
+      KEMENAG_TOKEN: ${{ secrets.KEMENAG_TOKEN }}
+      REQUEST_TIMEOUT_SECONDS: "60"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Sync Kemenag API to Supabase
+        run: python -m scripts.kemenag.auto_sync
+      - name: Supabase heartbeat
+        # A real SQL write, even when the Kemenag sync above failed.
+        if: always()
+        run: python -m scripts.supabase_heartbeat

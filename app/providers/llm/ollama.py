@@ -7,30 +7,16 @@ import httpx
 
 from app.core.cache import llm_response_cache
 from app.llm.prompts import SYSTEM_PROMPT
+from app.llm.schema import RESPONSE_SCHEMA
 from app.models.chat import QalbuResponse
 
 logger = logging.getLogger(__name__)
 
-RESPONSE_SCHEMA: dict[str, object] = {
-    "type": "object",
-    "required": ["answer", "references"],
-    "properties": {
-        "answer": {"type": "string"},
-        "references": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "required": ["parent_id"],
-                "properties": {"parent_id": {"type": "string"}},
-            },
-        },
-        "safety_note": {"type": "string"},
-    },
-}
-
 
 class OllamaProvider:
     """Grounded local Ollama adapter using JSON schema output."""
+
+    name = "ollama"
 
     def __init__(
         self,

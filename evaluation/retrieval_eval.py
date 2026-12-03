@@ -1,9 +1,8 @@
 """Offline retrieval evaluation over the local Kemenag scrape.
 
 Rebuilds the same parent/child rows the ingestion script writes, embeds the
-children with the local Ollama embedding model, and searches them with the
-production ``QuranRetriever`` logic in memory. No database and no external
-embedding provider required.
+children with the configured embedding provider, and searches them with the
+production ``QuranRetriever`` logic in memory. No database is required.
 
     python -m evaluation.retrieval_eval             # cached embeddings
     python -m evaluation.retrieval_eval --refresh   # re-embed corpus + queries
@@ -24,7 +23,8 @@ from typing import Any
 from app.core.config import get_settings
 from app.models.quran import QuranDocument
 from app.models.rag import RetrievalResult
-from app.providers.embeddings.ollama import OllamaEmbeddingProvider
+from app.providers.embeddings.base import EmbeddingProvider
+from app.providers.factory import build_embedding_provider
 from app.rag.query_processing import classify_intent, enrich_query
 from app.rag.retriever import QuranRetriever
 from scripts.kemenag.categories import category_index, load_category_manifest
@@ -114,16 +114,16 @@ class LocalRepository:
 
 
 class CachedEmbeddings:
-    """Wrap the Ollama provider with the on-disk cache used by this script."""
+    """Wrap the configured embedding provider with this script's disk cache."""
 
-    def __init__(self, inner: OllamaEmbeddingProvider, cache: dict[str, Any]) -> None:
+    def __init__(self, inner: EmbeddingProvider, cache: dict[str, Any]) -> None:
         self.inner = inner
         self.cache = cache
         self.dirty = False
 
     @property
     def model(self) -> str:
-        return self.inner.model
+        return f"{self.inner.name}:{self.inner.model}"
 
     async def embed_query(self, text: str) -> list[float]:
         key = sha256(text.encode()).hexdigest()
@@ -189,7 +189,7 @@ def _mean(values: list[float]) -> float:
 
 async def _embed_missing_chunks(
     chunks: list[dict[str, Any]],
-    provider: OllamaEmbeddingProvider,
+    provider: EmbeddingProvider,
     cache: dict[str, Any],
     refresh: bool,
 ) -> None:
@@ -214,7 +214,7 @@ async def _embed_missing_chunks(
 
 
 async def _embed_with_backoff(
-    provider: OllamaEmbeddingProvider, texts: list[str], attempts: int = 6
+    provider: EmbeddingProvider, texts: list[str], attempts: int = 6
 ) -> list[list[float]]:
     for attempt in range(attempts):
         try:
@@ -223,9 +223,9 @@ async def _embed_with_backoff(
             if attempt + 1 == attempts:
                 raise
             delay = 15 * 2**attempt
-            print(f"ollama unavailable or overloaded; retrying in {delay}s")
+            print(f"embedding provider unavailable or overloaded; retrying in {delay}s")
             await asyncio.sleep(delay)
-    raise RuntimeError("Ollama embedding retries exhausted")
+    raise RuntimeError("Embedding provider retries exhausted")
 
 
 
@@ -246,14 +246,10 @@ def _save_cache(cache: dict[str, Any]) -> None:
 async def evaluate(refresh: bool = False) -> dict[str, Any]:
     settings = get_settings()
     documents, chunks, verse_by_parent = load_corpus()
-    cache = _load_cache(settings.ollama_embedding_model)
+    inner = build_embedding_provider(settings)
+    cache_key = f"{inner.name}:{inner.model}"
+    cache = _load_cache(cache_key)
     cache_preloaded = bool(cache["chunks"]) and not refresh
-    inner = OllamaEmbeddingProvider(
-        settings.ollama_base_url,
-        settings.ollama_embedding_model,
-        settings.embedding_dimensions,
-        settings.request_timeout_seconds,
-    )
     await _embed_missing_chunks(chunks, inner, cache, refresh)
     if refresh:
         cache["queries"] = {}
@@ -269,7 +265,7 @@ async def evaluate(refresh: bool = False) -> dict[str, Any]:
     ceiling = retriever(0.0, CEILING_PARENT_K)
 
     cases = load_cases()
-    # Warm query vectors first so latency reflects retrieval, not Ollama round trips.
+    # Warm query vectors first so latency reflects retrieval, not provider round trips.
     for case in cases:
         if classify_intent(case["query"]).requires_quran:
             await embeddings.embed_query(enrich_query(case["query"])[0])
@@ -326,7 +322,8 @@ async def evaluate(refresh: bool = False) -> dict[str, Any]:
             ),
         },
         "config": {
-            "model": settings.ollama_embedding_model,
+            "provider": inner.name,
+            "model": inner.model,
             "min_score": settings.min_retrieval_score,
             "candidate_k": settings.top_k_retrieval,
             "parent_k": settings.retrieval_parent_k,

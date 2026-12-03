@@ -17,8 +17,8 @@ flowchart LR
     SAFE -->|aman| ROUTE{Intent lokal}
     ROUTE -->|Quran/refleksi| RET[Retrieval]
     ROUTE -->|non-Quran/ambigu| LIMIT[Scope limit]
-    RET --> SRC[Parent ayat dari PostgreSQL lokal]
-    SRC --> LLM[Ollama Qwen dengan konteks terbatas]
+    RET --> SRC[Parent ayat dari PostgreSQL / Supabase]
+    SRC --> LLM[LLM: Ollama Qwen atau Gemini API]
     LLM --> GATE[Citation validator + quality gate]
     GATE -->|lulus| OUT[Refleksi + evidence + provenance]
     GATE -->|gagal| FALLBACK[Fallback jujur / sources-only]
@@ -37,10 +37,11 @@ Komponen aktif hanya satu jalur MVP:
 | HTTP | `app/main.py`, `app/api/routes/chat.py` | Static files, CORS, rate limit, timeout, endpoint chat |
 | Safety | `app/safety/guardrails.py` | Deteksi deterministik sebelum network call |
 | Query | `app/rag/query_processing.py` | Normalisasi dan tema retrieval, bukan diagnosis |
-| Embedding | `app/providers/embeddings/ollama.py` | Query embedding lokal dengan prefix retrieval |
-| Vector DB | PostgreSQL + pgvector, fungsi `match_quran_chunks` | Cari child chunk corpus aktif |
+| Embedding | `app/providers/embeddings/ollama.py`, `jina.py` | Query embedding 768 dimensi dengan prefix/task retrieval |
+| Vector DB | PostgreSQL + pgvector (lokal atau Supabase), fungsi `match_quran_chunks` | Cari child chunk corpus aktif |
 | Parent store | `app/database/queries.py` | Ambil dokumen ayat lengkap dari `quran_documents` |
-| LLM | `app/providers/llm/ollama.py` | Buat JSON refleksi berdasarkan konteks retrieval |
+| LLM | `app/providers/llm/ollama.py`, `gemini.py` | Buat JSON refleksi berdasarkan konteks retrieval |
+| Provider picker | `app/providers/factory.py` | Pilih adapter dari `LLM_PROVIDER` dan `EMBEDDING_PROVIDER` |
 | Guard output | `app/rag/citation_validator.py`, `response_quality.py` | Buang sitasi palsu, cek relevansi, tafsir, nada, panjang |
 
 ## 2. Jalur request dari awal sampai akhir
@@ -113,7 +114,7 @@ dengan respons di luar ruang Qalbu sebelum embedding. Respons pipeline memakai `
 
 ### 2.5 Embedding query
 
-`OllamaEmbeddingProvider` mengirim satu query ke Ollama lokal:
+Provider embedding dipilih dari environment. Mode lokal memakai `OllamaEmbeddingProvider`:
 
 ```text
 POST http://ollama:11434/api/embed
@@ -122,18 +123,23 @@ input = "task: search result | query: <teks>"
 dimensions = 768
 ```
 
+Mode cloud memakai `JinaEmbeddingProvider` ke `https://api.jina.ai/v1/embeddings` dengan task
+`retrieval.query` untuk query dan `retrieval.passage` untuk dokumen. Keduanya menghasilkan vektor
+768 dimensi.
+
 Embedding query disimpan di cache in-memory 15 menit. Cache memakai hash model, dimensi, dan teks;
 tidak menyimpan prompt ke disk.
 
 Embedding **dokumen** bukan pekerjaan runtime chat. Dokumen harus sudah di-embed saat indexing dan
-vector-nya sudah ada di PostgreSQL sebelum aplikasi dipakai. Embedding dokumen memakai prefix
-`title: none | text: <isi chunk>`.
+vector-nya sudah ada di database sebelum aplikasi dipakai. Embedding dokumen memakai prefix
+`title: none | text: <isi chunk>` (Ollama) atau task `retrieval.passage` (Jina). Mengganti provider
+atau model berarti seluruh corpus harus di-embed ulang (`sync --reembed`).
 
 ### 2.6 Vector search dan parent lookup
 
 `QuranRetriever` menjalankan:
 
-1. Ollama query embedding.
+1. Query embedding dari provider terkonfigurasi.
 2. SQL `match_quran_chunks(embedding, match_count, corpus_filter)` pada corpus
    `qalbu-kemenag-v1`, dengan `match_count` child minimal `TOP_K_RETRIEVAL` dan di-oversample
    menjadi `max(TOP_K_RETRIEVAL, RETRIEVAL_PARENT_K * 4)`.
@@ -187,12 +193,13 @@ Budget default `MAX_CONTEXT_TOKENS=1800`. Translation dan tafsir dipotong per pa
 tetap bounded. Arab sengaja tidak diberikan sebagai teks yang harus ditulis ulang model; UI
 menampilkan Arab langsung dari `evidence` sumber.
 
-### 2.8 Ollama menghasilkan refleksi terstruktur
+### 2.8 LLM menghasilkan refleksi terstruktur
 
-`OllamaProvider` mengirim system prompt Qalbu, query user, context retrieval, dan JSON schema
-`answer`, `references[parent_id]`, `safety_note` ke `/api/chat` dengan `stream=false`. Temperature
-`0.2`; natural-language answer dibatasi sekitar 72 token. Provider retry maksimal tiga kali dengan
-backoff eksponensial.
+Adapter LLM dipilih dari `LLM_PROVIDER`. `OllamaProvider` mengirim system prompt Qalbu, query
+user, context retrieval, dan JSON schema `answer`, `references[parent_id]`, `safety_note` ke
+`/api/chat` dengan `stream=false`. `GeminiProvider` mengirim payload yang setara ke Gemini
+`generateContent` dengan `responseJsonSchema`. Temperature `0.2`; natural-language answer dibatasi
+sekitar 72 token. Provider retry maksimal tiga kali dengan backoff eksponensial.
 
 Aturan prompt penting:
 
@@ -204,7 +211,7 @@ Aturan prompt penting:
 - jangan mendiagnosis, menggurui, menjanjikan kesembuhan, atau menyebut Qalbu sebagai satu-satunya
   bantuan.
 
-Response Ollama dicache in-memory 1 jam berdasarkan model, query, context, dan token budget.
+Response LLM dicache in-memory 1 jam berdasarkan provider, model, query, context, dan token budget.
 
 ### 2.9 Validasi sitasi dan kualitas
 
@@ -405,10 +412,14 @@ lengkap tersedia.
 1. tabel parent/child dan vector column;
 2. corpus partition `qalbu-kemenag-v1` + filter RPC;
 3. HNSW index dan tuning `ef_search`;
-4. kolom provider/model/dimensi/fingerprint embedding.
+4. kolom provider/model/dimensi/fingerprint embedding;
+5. tabel `qalbu_sync_state` untuk heartbeat dan hasil sync harian.
 
-Database lokal hanya dipakai satu service, jadi tidak ada RLS/role database eksternal. Jika schema berubah
-setelah volume terisi, tulis migration baru dan jalankan manual; init script tidak diulang otomatis.
+Database lokal hanya dipakai satu service, jadi tidak ada RLS/role database eksternal. Supabase
+memakai schema yang sama lewat `supabase/migrations/`; tabel dan RPC dicabut dari `anon`/
+`authenticated`, lalu RLS diaktifkan dengan policy hanya untuk `service_role`. Backend terhubung
+sebagai role Postgres lewat pooler, bukan lewat Data API. Jika schema berubah setelah volume terisi,
+tulis migration baru dan jalankan manual; init script tidak diulang otomatis.
 
 ## 4. Cache, privacy, dan batas proses
 
@@ -426,9 +437,10 @@ flowchart LR
 - Cache process-local, TTL, LRU; tidak persisten ke disk.
 - Riwayat chat hanya `localStorage` browser untuk fitur Chat Baru; server tidak menyimpan
   percakapan.
-- Credential database dan konfigurasi Ollama hanya dibaca backend dari environment.
+- Credential database dan provider API hanya dibaca backend dari environment.
 - Rate limiter juga process-local. Jika nanti multi-instance, gunakan shared rate limiter/store.
 - CPU lokal bisa lambat; cold start model dan latensi inference adalah normal.
+- Mode cloud mengirim teks query ke Gemini dan Jina. Ini harus tercermin di disclaimer UI.
 
 ## 5. Fallback dan failure matrix
 
@@ -438,7 +450,7 @@ flowchart LR
 | Query out-of-scope | Pesan di luar ruang refleksi | Tidak melakukan retrieval |
 | Tidak ada parent / skor rendah | Fallback relevansi jujur | Tidak mengarang ayat |
 | Terjemahan komunitas belum ada | Tampilkan sumber tanpa refleksi buatan | Tidak menerjemahkan dengan LLM |
-| Ollama/PostgreSQL gagal | Error/fallback sources-only | Tidak membocorkan exception |
+| Ollama/Gemini/PostgreSQL/Supabase gagal | Error/fallback sources-only | Tidak membocorkan exception |
 | LLM gagal | Tampilkan evidence sumber | Tidak mengarang refleksi |
 | Sitasi tidak valid | Buang sitasi dan retry/fallback | Tidak meneruskan parent palsu |
 | Quality gate gagal dua kali | Sources-only response | Tidak memaksa output generik |
@@ -455,15 +467,18 @@ Mulai dari sini jika ingin memahami project tanpa membaca semua file:
 5. `app/rag/responses.py`, `messages.py` — pembentuk response dan teks fallback.
 6. `app/rag/retriever.py` — embedding, threshold, dedup parent.
 7. `app/database/queries.py` — SQL vector search dan parent lookup.
-8. `app/providers/embeddings/ollama.py` — adapter embedding lokal + cache query.
-9. `app/providers/llm/ollama.py` — adapter Ollama + JSON schema + cache.
-10. `app/rag/citation_validator.py` — provenance/evidence dari sumber.
-11. `app/rag/response_quality.py` — quality gate dan repair prompt.
-12. `app/safety/guardrails.py` — safety gate deterministik.
-13. `frontend/index.html`, `frontend/assets/js/` — UI, SSE parser, evidence renderer, local history.
-14. `scripts/kemenag/` — parser portal, dokumen, cache, DB, dan sinkronisasi Kemenag.
-15. `db/init/001_schema.sql` — schema, RPC, dan index database.
-16. `tests/` — kontrak safety, retrieval, citation, provider, API, dan UI history.
+8. `app/providers/embeddings/ollama.py`, `jina.py` — adapter embedding + cache query.
+9. `app/providers/llm/ollama.py`, `gemini.py` — adapter LLM + JSON schema + cache.
+10. `app/providers/factory.py` — pemilih provider dari environment.
+11. `app/rag/citation_validator.py` — provenance/evidence dari sumber.
+12. `app/rag/response_quality.py` — quality gate dan repair prompt.
+13. `app/safety/guardrails.py` — safety gate deterministik.
+14. `frontend/index.html`, `frontend/assets/js/` — UI, SSE parser, evidence renderer, local history.
+15. `scripts/kemenag/` — parser portal, dokumen, cache, DB, sinkronisasi manual, dan `auto_sync.py`
+    untuk sync harian langsung dari API.
+16. `.github/workflows/supabase-sync.yml` — jadwal sync + heartbeat Supabase.
+17. `db/init/001_schema.sql`, `supabase/migrations/` — schema, RPC, index, dan state sync.
+18. `tests/` — kontrak safety, retrieval, citation, provider, API, dan UI history.
 
 ## 7. Cara menjalankan dan memverifikasi
 
@@ -490,15 +505,16 @@ python -m mypy app
 ```
 
 Health `status=ok` hanya berarti proses hidup. Status `rag=configured` berarti `DATABASE_URL`
-terbaca; itu belum membuktikan corpus berisi data atau Ollama siap.
+atau `SUPABASE_DB_URL` terbaca; field `llm`/`embeddings` menunjukkan provider terpilih. Itu belum
+membuktikan corpus berisi data atau provider siap.
 
 ## 8. Audit arsitektur: nilai, biaya, dampak
 
 ### Nilai
 
-Jalur pendek ini cukup untuk MVP portfolio: satu bahasa, satu corpus, satu embedding provider, satu
-LLM provider, evidence yang bisa diaudit, dan fallback yang jujur. Guardrail paling penting berada
-sebelum model dan sitasi tidak dipercayakan kepada model.
+Jalur pendek ini cukup untuk MVP portfolio: satu bahasa, satu corpus, satu pasang provider terpilih,
+evidence yang bisa diaudit, dan fallback yang jujur. Guardrail paling penting berada sebelum model
+dan sitasi tidak dipercayakan kepada model.
 
 ### Biaya yang sengaja diterima
 
@@ -507,7 +523,8 @@ sebelum model dan sitasi tidak dipercayakan kepada model.
   `verse_key`, deterministic ID, serta tipe child yang benar-benar memiliki isi; rerun tanpa perubahan
   tidak mengirim ulang row dan tidak menyentuh parent di luar inventory yang diminta. Katalog menghitung
   child dari `quran_chunks` aktual, bukan hanya dari angka manifest.
-- Tidak ada auth, history server, dashboard evaluasi, reranker, atau multi-provider.
+- Tidak ada auth, history server, dashboard evaluasi, reranker, atau routing provider dinamis.
+  Provider dipilih lewat environment, bukan per request.
 - Retrieval memakai heuristic tema sederhana dan threshold statis.
 
 Menambah komponen itu baru bernilai jika metrik nyata menunjukkan masalah: corpus lebih besar,

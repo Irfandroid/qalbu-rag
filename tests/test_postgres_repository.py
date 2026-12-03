@@ -1,5 +1,7 @@
 import pytest
 
+from app.core.config import Settings
+from app.database.postgres import connection_options
 from app.database.queries import PostgresQuranRepository, vector_literal
 
 
@@ -58,3 +60,26 @@ async def test_repository_preserves_requested_document_order():
 
 def test_vector_literal_is_pgvector_text_format():
     assert vector_literal([0.5, -0.25]) == "[0.5,-0.25]"
+
+
+def test_supabase_session_pooler_uses_verified_tls():
+    current = Settings(
+        _env_file=None,
+        supabase_db_url=(
+            "postgresql://postgres.ref:pw@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres"
+        ),
+    )
+    dsn, options = connection_options(current)
+    assert dsn.endswith("sslmode=verify-full")
+    assert options == {}
+
+
+def test_supabase_transaction_pooler_disables_prepared_statements():
+    current = Settings(
+        _env_file=None,
+        supabase_db_url=(
+            "postgresql://postgres.ref:pw@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres"
+        ),
+    )
+    _dsn, options = connection_options(current)
+    assert options == {"statement_cache_size": 0}
