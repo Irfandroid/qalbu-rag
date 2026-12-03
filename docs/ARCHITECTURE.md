@@ -418,8 +418,10 @@ lengkap tersedia.
 Database lokal hanya dipakai satu service, jadi tidak ada RLS/role database eksternal. Supabase
 memakai schema yang sama lewat `supabase/migrations/`; tabel dan RPC dicabut dari `anon`/
 `authenticated`, lalu RLS diaktifkan dengan policy hanya untuk `service_role`. Backend terhubung
-sebagai role Postgres lewat pooler, bukan lewat Data API. Jika schema berubah setelah volume terisi,
-tulis migration baru dan jalankan manual; init script tidak diulang otomatis.
+sebagai role Postgres lewat pooler, bukan lewat Data API. Koneksi Supabase memakai TLS dengan
+hostname verification dan root CA Supabase di `certs/prod-ca-2021.crt`; pooler mode transaksi
+(port 6543) mematikan prepared statement. Jika schema berubah setelah volume terisi, tulis
+migration baru dan jalankan manual; init script tidak diulang otomatis.
 
 ## 4. Cache, privacy, dan batas proses
 
