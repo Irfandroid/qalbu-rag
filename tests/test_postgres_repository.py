@@ -1,3 +1,5 @@
+import ssl
+
 import pytest
 
 from app.core.config import Settings
@@ -70,8 +72,10 @@ def test_supabase_session_pooler_uses_verified_tls():
         ),
     )
     dsn, options = connection_options(current)
-    assert dsn.endswith("sslmode=verify-full")
-    assert options == {}
+    assert "sslmode" not in dsn
+    assert isinstance(options["ssl"], ssl.SSLContext)
+    assert options["ssl"].check_hostname is True
+    assert "statement_cache_size" not in options
 
 
 def test_supabase_transaction_pooler_disables_prepared_statements():
@@ -82,4 +86,5 @@ def test_supabase_transaction_pooler_disables_prepared_statements():
         ),
     )
     _dsn, options = connection_options(current)
-    assert options == {"statement_cache_size": 0}
+    assert options["statement_cache_size"] == 0
+    assert isinstance(options["ssl"], ssl.SSLContext)

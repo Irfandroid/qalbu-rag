@@ -2,7 +2,9 @@
 
 import asyncio
 import json
-from urllib.parse import urlsplit
+import ssl
+from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import asyncpg
 
@@ -11,8 +13,20 @@ from app.core.config import Settings
 _pool: asyncpg.Pool | None = None
 _pool_lock = asyncio.Lock()
 
+# Supabase signs database certificates with its own root CA.
+SUPABASE_CA_PATH = Path(__file__).resolve().parents[2] / "certs" / "prod-ca-2021.crt"
 # Supabase transaction pooler (port 6543) cannot reuse prepared statements.
 TRANSACTION_POOLER_PORT = 6543
+
+
+def _without_sslmode(dsn: str) -> str:
+    parts = urlsplit(dsn)
+    query = [
+        (key, value)
+        for key, value in parse_qsl(parts.query, keep_blank_values=True)
+        if key != "sslmode"
+    ]
+    return urlunsplit(parts._replace(query=urlencode(query)))
 
 
 async def _init_connection(connection: asyncpg.Connection) -> None:
@@ -32,8 +46,14 @@ def connection_options(settings: Settings) -> tuple[str, dict[str, object]]:
     if not dsn:
         raise RuntimeError("DATABASE_URL or SUPABASE_DB_URL is not configured")
     options: dict[str, object] = {}
-    if settings.requires_database_ssl and "sslmode=" not in dsn:
-        dsn += ("&" if "?" in dsn else "?") + "sslmode=verify-full"
+    if settings.requires_database_ssl:
+        # asyncpg's sslmode=verify-full looks for ~/.postgresql/root.crt; pass
+        # the trust store explicitly, including Supabase's private root CA.
+        dsn = _without_sslmode(dsn)
+        context = ssl.create_default_context()
+        if SUPABASE_CA_PATH.exists():
+            context.load_verify_locations(cafile=str(SUPABASE_CA_PATH))
+        options["ssl"] = context
     if urlsplit(dsn).port == TRANSACTION_POOLER_PORT:
         options["statement_cache_size"] = 0
     return dsn, options
