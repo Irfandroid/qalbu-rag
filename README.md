@@ -7,6 +7,8 @@ menyusun refleksi singkat yang tetap terhubung ke sumber tersebut.
 Qalbu bukan alat diagnosis, terapi, fatwa, layanan krisis, atau pengganti manusia tepercaya dan
 tenaga profesional.
 
+![Tampilan Qalbu](docs/ui.png)
+
 Ada dua mode runtime: **lokal** (Ollama + PostgreSQL di mesin sendiri) dan **cloud** (Gemini API
 untuk LLM, Jina API untuk embedding, Supabase untuk PostgreSQL + pgvector). Pilih lewat
 `LLM_PROVIDER`, `EMBEDDING_PROVIDER`, dan `SUPABASE_DB_URL`. Kedua mode memakai pipeline, safety
