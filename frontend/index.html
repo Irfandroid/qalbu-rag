@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#173A31"><meta name="google" content="notranslate">
   <title>Qalbu · Ruang refleksi</title>
-  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/logo-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/logo-180.png">
   <link rel="stylesheet" href="/assets/css/tokens.css">
   <link rel="stylesheet" href="/assets/css/chat.css">
   <link rel="stylesheet" href="/assets/css/daily-verse.css">
@@ -14,7 +15,7 @@
   <main class="app">
     <aside class="sidebar" id="sidebar" aria-label="Informasi Qalbu">
       <button class="sidebar-close" id="sidebar-close" type="button">Tutup</button>
-      <a class="brand" href="/" aria-label="Qalbu, beranda"><span class="brand-mark">Q</span>Qalbu</a>
+      <a class="brand" href="/" aria-label="Qalbu, beranda"><img class="brand-mark" src="/assets/logo-64.png" alt="" width="34" height="34">Qalbu</a>
       <p class="sidebar-title">Ruang refleksi</p><p class="sidebar-copy">Ceritakan apa yang sedang memenuhi pikiranmu. Qalbu membantu menemukan ayat dan tafsir yang bisa kamu renungkan. Kamu tetap memegang kendali.</p><button class="new-chat" id="new-chat-sidebar" type="button">+ Chat baru</button>
       <nav aria-label="Riwayat chat"><p class="sidebar-title">Riwayat chat</p><div class="history-list" id="history-list"><p class="history-empty">Belum ada chat tersimpan.</p></div></nav>
       <p class="sidebar-title">Sumber sesi</p>
@@ -22,7 +23,7 @@
       <span class="source-state"><i class="dot" aria-hidden="true"></i>Data sumber aktif</span><p class="sidebar-foot">Riwayat tersimpan lokal di browser ini. Pesan diproses oleh penyedia model yang dikonfigurasi server.<br>Kamu tetap memegang kendali atas makna dan langkahmu.<br>Qalbu bukan diagnosis, terapi, atau fatwa.</p>
     </aside>
     <section class="chat" id="chat-main" tabindex="-1" aria-labelledby="chat-title">
-      <header class="chat-header"><div class="chat-person"><span class="avatar" aria-hidden="true">Q</span><div><h1 id="chat-title">Qalbu</h1><p>Pendamping refleksi · sumber dapat dibuka</p></div></div><div class="header-actions"><button class="new-chat mobile-only" id="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="false">Riwayat</button><div class="account" id="account" hidden><button class="account-signin" id="account-signin" type="button">Masuk dengan Google</button><div class="account-user" id="account-user" hidden><img class="account-avatar" id="account-avatar" alt="" width="28" height="28" referrerpolicy="no-referrer"><span class="account-email" id="account-email"></span><button class="account-signout" id="account-signout" type="button">Keluar</button></div></div><button class="new-chat" id="new-chat" type="button">+ Chat baru</button><span class="safety-status">Safety aktif</span></div></header>
+      <header class="chat-header"><div class="chat-person"><img class="avatar" src="/assets/logo-64.png" alt="" aria-hidden="true" width="34" height="34"><div><h1 id="chat-title">Qalbu</h1><p>Pendamping refleksi · sumber dapat dibuka</p></div></div><div class="header-actions"><button class="new-chat mobile-only" id="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="false">Riwayat</button><div class="account" id="account" hidden><button class="account-signin" id="account-signin" type="button">Masuk dengan Google</button><div class="account-user" id="account-user" hidden><img class="account-avatar" id="account-avatar" alt="" width="28" height="28" referrerpolicy="no-referrer"><span class="account-email" id="account-email"></span><button class="account-signout" id="account-signout" type="button">Keluar</button></div></div><button class="new-chat" id="new-chat" type="button">+ Chat baru</button><span class="safety-status">Safety aktif</span></div></header>
       <aside class="disclaimer" aria-labelledby="disclaimer-summary">
         <span class="disclaimer-rule" aria-hidden="true"></span>
         <div class="disclaimer-copy">
@@ -33,7 +34,7 @@
         </div>
         <button class="disclaimer-toggle" id="disclaimer-toggle" type="button" aria-expanded="false" aria-controls="disclaimer-detail">Baca selengkapnya</button>
       </aside>
-      <div class="conversation" id="conversation" role="log" aria-live="polite"><section class="daily-verse" id="daily-verse" aria-labelledby="daily-verse-title" aria-live="polite"><div class="daily-verse-label" id="daily-verse-title">AYAT HARI INI</div><div class="daily-verse-error" id="daily-verse-state">Memuat ayat…</div></section><div class="day">MOMEN REFLEKSI</div><article class="message-row assistant"><span class="avatar" aria-hidden="true">Q</span><div class="bubble"><p>Apa yang sedang memenuhi pikiranmu? Ceritakan secukupnya. Aku akan membantu mencari ayat dan tafsir yang relevan, tanpa menentukan makna atau keputusan untukmu.</p><small class="meta">QALBU · PENDAMPING REFLEKSI</small></div></article><div id="result"></div></div>
+      <div class="conversation" id="conversation" role="log" aria-live="polite"><section class="daily-verse" id="daily-verse" aria-labelledby="daily-verse-title" aria-live="polite"><div class="daily-verse-label" id="daily-verse-title">AYAT HARI INI</div><div class="daily-verse-error" id="daily-verse-state">Memuat ayat…</div></section><div class="day">MOMEN REFLEKSI</div><article class="message-row assistant"><img class="avatar" src="/assets/logo-64.png" alt="" aria-hidden="true" width="34" height="34"><div class="bubble"><p>Apa yang sedang memenuhi pikiranmu? Ceritakan secukupnya. Aku akan membantu mencari ayat dan tafsir yang relevan, tanpa menentukan makna atau keputusan untukmu.</p><small class="meta">QALBU · PENDAMPING REFLEKSI</small></div></article><div id="result"></div></div>
       <form class="composer" id="chat-form"><p class="auth-note" id="auth-note" role="status" hidden></p><div class="suggestions" aria-label="Contoh refleksi"><button class="suggestion" type="button">Aku sedang cemas tentang masa depan</button><button class="suggestion" type="button">Aku merasa usahaku tidak menghasilkan apa-apa</button><button class="suggestion" type="button">Aku merasa kehilangan arah</button></div><label class="sr-only" for="message">Ceritakan apa yang sedang memenuhi pikiranmu</label><div class="composer-box"><textarea id="message" name="message" maxlength="500" aria-describedby="composer-hint" placeholder="Contoh: Aku cemas menghadapi ujian besok"></textarea><button class="send" id="send" type="submit" aria-label="Kirim refleksi">Kirim</button></div><span class="hint" id="composer-hint"><span class="hint-copy">Enter untuk kirim · Shift + Enter untuk baris baru · Maksimum 500 karakter. Qalbu bukan terapi atau fatwa. </span><span class="char-count" id="char-count" aria-live="polite">0/500</span></span></form>
     </section>
   </main>

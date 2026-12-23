@@ -84,3 +84,9 @@ textarea:focus-visible,
     scroll-behavior: auto !important;
   }
 }
+
+img.brand-mark,
+img.mark,
+img.avatar {
+  object-fit: cover;
+}

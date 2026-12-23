@@ -23,7 +23,11 @@ function element(tag, className, text) {
 }
 
 function avatar() {
-  const node = element("span", "avatar", AVATAR_TEXT);
+  const node = element("img", "avatar");
+  node.src = "/assets/logo-64.png";
+  node.alt = "";
+  node.width = 34;
+  node.height = 34;
   node.setAttribute("aria-hidden", "true");
   return node;
 }
