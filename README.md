@@ -321,6 +321,7 @@ manager, jangan commit ke Git. Compose meng-override host `postgres`/`ollama` se
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | OAuth Web client Google; isi keduanya untuk mengaktifkan login |
 | `GOOGLE_REDIRECT_URI` | Harus sama persis dengan redirect URI di Cloud Console |
 | `SESSION_SECRET`, `SESSION_TTL_SECONDS` | Kunci tanda tangan cookie (32+ karakter) dan masa sesi |
+| `TELEGRAM_BOT_TOKEN` | Token bot Telegram untuk `python -m scripts.telegram_bot` |
 
 `TOP_K_RETRIEVAL` adalah jumlah minimum child yang diminta dari vector search. Runtime melakukan
 oversampling hingga `max(TOP_K_RETRIEVAL, RETRIEVAL_PARENT_K * 4)` agar beberapa child dari satu

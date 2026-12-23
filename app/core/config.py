@@ -62,6 +62,8 @@ class Settings(BaseSettings):
     google_redirect_uri: str | None = None
     session_secret: str | None = None
     session_ttl_seconds: int = 60 * 60 * 24 * 7
+    telegram_bot_token: str | None = None
+    telegram_allowed_chat_ids: str | None = None
     log_level: str = "INFO"
 
     @field_validator("opencode_reasoning_effort", mode="before")

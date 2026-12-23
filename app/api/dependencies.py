@@ -7,7 +7,6 @@ from app.core.config import get_settings
 from app.database.postgres import get_pool
 from app.database.queries import PostgresQuranRepository, chunk_type_counts
 from app.models.quran import QuranDocument
-from app.providers.factory import build_embedding_provider, build_llm_provider
 from app.quran.catalog import (
     CHUNK_TYPES,
     CORPUS,
@@ -16,10 +15,9 @@ from app.quran.catalog import (
     parent_id,
     select_verse_of_day,
 )
-from app.rag.citation_validator import CitationValidator, is_official_kemenag
+from app.rag.citation_validator import is_official_kemenag
 from app.rag.pipeline import QalbuRAG
-from app.rag.retriever import QuranRetriever
-from app.safety.guardrails import SafetyGuardrails
+from app.rag.runtime import build_rag_pipeline
 
 
 async def require_user(request: Request) -> AuthUser | None:
@@ -53,8 +51,7 @@ async def get_rag() -> QalbuRAG:
     pool = await get_pool(settings)
     repository = PostgresQuranRepository(pool, settings.quran_corpus)
     try:
-        embeddings = build_embedding_provider(settings)
-        llm = build_llm_provider(settings)
+        return build_rag_pipeline(settings, repository)
     except RuntimeError as exc:
         raise HTTPException(
             status_code=503,
@@ -63,26 +60,6 @@ async def get_rag() -> QalbuRAG:
                 "message": "Provider AI belum dikonfigurasi dengan lengkap.",
             },
         ) from exc
-    retriever = QuranRetriever(
-        embeddings,
-        repository,
-        settings.min_retrieval_score,
-        settings.top_k_retrieval,
-        settings.retrieval_parent_k,
-    )
-    return QalbuRAG(
-        SafetyGuardrails(),
-        retriever,
-        llm,
-        CitationValidator(),
-        profile=settings.qalbu_profile,
-        crisis_line=settings.crisis_line,
-        crisis_line_label=settings.crisis_line_label,
-        max_context_tokens=settings.max_context_tokens,
-        generation_timeout_seconds=max(
-            30.0, min(180.0, settings.request_timeout_seconds - 15)
-        ),
-    )
 
 
 async def get_dataset_child_counts() -> dict[str, int] | None:
