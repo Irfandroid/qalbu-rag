@@ -19,8 +19,12 @@ const conversation = document.querySelector("#conversation");
 const resultNode = document.querySelector("#result");
 const historyList = document.querySelector("#history-list");
 const newChatButtons = document.querySelectorAll("#new-chat,#new-chat-sidebar");
-const sendButton = document.querySelector("#send");
+const chatForm = document.querySelector("#chat-form");
 const messageInput = document.querySelector("#message");
+
+function isBusy() {
+  return messageInput.disabled || chatForm?.dataset.busy === "true";
+}
 
 let sessions = [];
 let currentId = "";
@@ -115,7 +119,7 @@ function renderHistory() {
     button.textContent = item.title || "Chat baru";
     button.title = button.textContent;
     button.onclick = () => {
-      if (sendButton.disabled) return;
+      if (isBusy()) return;
       restore(item);
     };
     row.append(button);
@@ -161,7 +165,7 @@ function restore(item) {
 }
 
 function startFreshChat() {
-  if (sendButton.disabled) return;
+  if (isBusy()) return;
   const item = newSession();
   sessions = [item, ...sessions].slice(0, MAX_SESSIONS);
   currentId = item.id;

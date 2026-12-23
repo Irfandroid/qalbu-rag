@@ -69,6 +69,7 @@ async function submit(value) {
   message.value = "";
   resizeComposer();
   submitting = true;
+  form.dataset.busy = "true";
   updateComposerState();
   renderer.addUser(text);
   renderer.showLoading();
@@ -102,6 +103,7 @@ async function submit(value) {
     );
   } finally {
     submitting = false;
+    delete form.dataset.busy;
     updateComposerState();
     message.focus();
   }
