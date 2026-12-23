@@ -17,6 +17,7 @@
 .brand {
   display: flex;
   align-items: center;
+  min-height: 44px;
   gap: 0.65rem;
   color: var(--ink);
   font-weight: 700;
@@ -32,12 +33,15 @@
   border-radius: 50%;
   background: var(--ink);
   color: var(--paper);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
 }
 
 .back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--moss);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 700;
   text-decoration: none;
 }
@@ -50,7 +54,7 @@
   margin: 0 0 0.55rem;
   color: var(--moss);
   font-family: ui-monospace, monospace;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -85,14 +89,14 @@
 
 .retry {
   margin-top: 0.75rem;
-  min-height: 36px;
+  min-height: 44px;
   border: 1px solid #be857e;
   border-radius: 9px;
   background: transparent;
   color: var(--alert);
   padding: 0.35rem 0.7rem;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -113,13 +117,13 @@
 
 .verse-head h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 1.0rem;
 }
 
 .verse-head span {
   color: var(--muted);
   font-family: ui-monospace, monospace;
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
 }
 
 .arabic {
@@ -127,7 +131,7 @@
   padding: 1.3rem 1.1rem;
   border-bottom: 1px solid var(--line);
   font-family: "Noto Naskh Arabic", Amiri, serif;
-  font-size: 2rem;
+  font-size: 2.0rem;
   line-height: 2.1;
   text-align: right;
 }
@@ -145,9 +149,10 @@
 }
 
 .section summary {
+  padding-block: 0.8rem;
   cursor: pointer;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
@@ -162,7 +167,7 @@
   border-top: 1px solid var(--line);
   background: #f2f1eb;
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
 }
 
 @media (max-width: 600px) {

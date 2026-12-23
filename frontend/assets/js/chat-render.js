@@ -13,7 +13,7 @@ const WHY_SOURCE =
   "Kamu tetap bebas menilai apakah kaitannya terasa relevan.";
 const SLOW_LOADING_DELAY_MS = 8000;
 const SLOW_LOADING_NOTE =
-  "Model lokal masih menyusun refleksi. Di CPU prosesnya bisa 1–2 menit.";
+  "Masih menyusun refleksi. Koneksi atau model sedang lambat, mohon tunggu sebentar.";
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -131,6 +131,7 @@ export function createChatRenderer({ result, conversation, onRetry }) {
       clearTimeout(slowLoadingTimer);
       slowLoadingTimer = null;
     }
+    conversation.setAttribute("aria-busy", "false");
     if (!pendingRow) return;
     pendingRow.remove();
     pendingRow = null;
@@ -157,6 +158,7 @@ export function createChatRenderer({ result, conversation, onRetry }) {
       "loading-note",
       "Menyusun refleksi dari sumber…",
     );
+    note.setAttribute("role", "status");
     bubble.append(note);
     slowLoadingTimer = setTimeout(() => {
       note.textContent = SLOW_LOADING_NOTE;
@@ -164,6 +166,7 @@ export function createChatRenderer({ result, conversation, onRetry }) {
     item.append(avatar(), bubble);
     result.before(item);
     pendingRow = item;
+    conversation.setAttribute("aria-busy", "true");
     scrollToLatest();
   }
 
@@ -211,6 +214,7 @@ export function createChatRenderer({ result, conversation, onRetry }) {
     clearPending();
     const item = buildMessageRow("assistant");
     const bubble = element("div", "bubble error");
+    bubble.setAttribute("role", "alert");
     const retry = element("button", "retry", "Coba lagi");
     retry.type = "button";
     retry.onclick = onRetry;

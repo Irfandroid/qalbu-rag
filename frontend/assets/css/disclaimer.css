@@ -27,7 +27,7 @@
   margin: 0;
   max-width: 78ch;
   color: var(--ink);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   line-height: 1.55;
 }
 
@@ -46,7 +46,7 @@
   padding-top: 0;
   overflow: hidden;
   color: #3f544a;
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   line-height: 1.55;
 }
 
@@ -69,7 +69,7 @@
   background: transparent;
   color: var(--moss);
   padding: 0 0.2rem;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -81,7 +81,7 @@
 }
 
 .disclaimer-toggle:focus-visible {
-  outline: 3px solid #aabf9d;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 
@@ -110,6 +110,6 @@
 
   .disclaimer-summary,
   .disclaimer-detail > p {
-    font-size: 0.76rem;
+    font-size: 0.8125rem;
   }
 }

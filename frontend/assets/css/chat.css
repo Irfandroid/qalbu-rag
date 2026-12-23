@@ -21,13 +21,24 @@ button {
 
 button:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid #aabf9d;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
+}
+
+.mobile-only,
+.sidebar-close {
+  display: none;
+}
+
+body.drawer-open {
+  overflow: hidden;
 }
 
 .app {
   width: min(1200px, calc(100% - 48px));
-  min-height: 100dvh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
   margin: auto;
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
@@ -38,6 +49,7 @@ textarea:focus-visible {
 /* Sidebar */
 
 .sidebar {
+  overflow-y: auto;
   padding: 1.6rem 1.25rem;
   border-right: 1px solid var(--line);
   background: #faf8f2;
@@ -46,6 +58,7 @@ textarea:focus-visible {
 .brand {
   display: flex;
   align-items: center;
+  min-height: 44px;
   gap: 0.65rem;
   color: var(--ink);
   font-weight: 700;
@@ -64,7 +77,7 @@ textarea:focus-visible {
   border-radius: 50%;
   background: var(--ink);
   color: var(--paper);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
@@ -72,7 +85,7 @@ textarea:focus-visible {
   margin: 2.35rem 0 0.55rem;
   color: var(--muted);
   font-family: "Geist Mono", monospace;
-  font-size: 0.69rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -108,7 +121,7 @@ textarea:focus-visible {
 .source-list span {
   margin-top: 0.14rem;
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.8125rem;
 }
 
 .source-state {
@@ -117,7 +130,7 @@ textarea:focus-visible {
   gap: 0.38rem;
   margin-top: 1.4rem;
   color: var(--muted);
-  font-size: 0.77rem;
+  font-size: 0.8125rem;
 }
 
 .dot {
@@ -130,14 +143,16 @@ textarea:focus-visible {
 .sidebar-foot {
   margin-top: 2.5rem;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 .dataset-link {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   margin-top: 1rem;
   color: var(--moss);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   text-decoration: none;
 }
@@ -161,6 +176,7 @@ textarea:focus-visible {
 
 .history-button {
   display: block;
+  min-height: 44px;
   min-width: 0;
   flex: 1;
   overflow: hidden;
@@ -172,7 +188,7 @@ textarea:focus-visible {
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
 }
 
 .history-button:hover,
@@ -184,7 +200,7 @@ textarea:focus-visible {
 .history-empty {
   margin: 0;
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.8125rem;
 }
 
 /* Chat column */
@@ -193,7 +209,8 @@ textarea:focus-visible {
   min-width: 0;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
-  min-height: 100dvh;
+  height: 100dvh;
+  min-height: 0;
 }
 
 .chat-header {
@@ -215,20 +232,22 @@ textarea:focus-visible {
 
 .chat-person h1 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 1.0rem;
   letter-spacing: -0.025em;
 }
 
 .chat-person p {
   margin: 0.06rem 0 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.65rem;
+  justify-content: flex-end;
+  gap: 0.45rem 0.65rem;
 }
 
 .account {
@@ -244,13 +263,13 @@ textarea:focus-visible {
 }
 
 .account-signin {
-  min-height: 34px;
+  min-height: 44px;
   border: 1px solid var(--ink);
   border-radius: 9px;
   background: var(--ink);
   color: var(--paper);
   padding: 0.35rem 0.7rem;
-  font-size: 0.76rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   transition:
     transform 0.16s ease-out,
@@ -281,18 +300,18 @@ textarea:focus-visible {
   max-width: 16ch;
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .account-signout {
-  min-height: 34px;
+  min-height: 44px;
   border: 0;
   background: transparent;
   color: var(--moss);
   padding: 0.2rem 0.3rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   text-decoration: underline;
 }
@@ -304,18 +323,18 @@ textarea:focus-visible {
 .privacy {
   color: var(--muted);
   font-family: "Geist Mono", monospace;
-  font-size: 0.67rem;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 
 .new-chat {
-  min-height: 34px;
+  min-height: 44px;
   border: 1px solid var(--moss);
   border-radius: 9px;
   background: transparent;
   color: var(--ink);
   padding: 0.35rem 0.65rem;
-  font-size: 0.76rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   transition:
     transform 0.16s ease-out,
@@ -342,7 +361,7 @@ textarea:focus-visible {
   color: var(--muted);
   background: var(--paper);
   font-family: "Geist Mono", monospace;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
 }
 
 /* Messages */
@@ -386,7 +405,7 @@ textarea:focus-visible {
   margin-top: 0.35rem;
   color: var(--muted);
   font-family: ui-monospace, monospace;
-  font-size: 0.64rem;
+  font-size: 0.75rem;
 }
 
 .reflection-attribution {
@@ -402,7 +421,7 @@ textarea:focus-visible {
   margin-bottom: 0.35rem;
   color: var(--moss);
   font-family: ui-monospace, monospace;
-  font-size: 0.67rem;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -417,7 +436,7 @@ textarea:focus-visible {
 
 .references-title {
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -430,16 +449,17 @@ textarea:focus-visible {
 }
 
 .why-source summary {
+  padding-block: 0.8rem;
   color: var(--ink);
   cursor: pointer;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
 .why-source p {
   margin: 0.45rem 0 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.55;
 }
 
@@ -449,7 +469,7 @@ textarea:focus-visible {
   gap: 1rem;
   padding: 0.55rem 0;
   border-bottom: 1px solid #ece9df;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 
 .reference small {
@@ -472,14 +492,14 @@ textarea:focus-visible {
   gap: 1rem;
   padding: 0.65rem 0.75rem;
   border-bottom: 1px solid var(--line);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
 .evidence-head small {
   color: var(--muted);
   font-family: ui-monospace, monospace;
-  font-size: 0.67rem;
+  font-size: 0.75rem;
 }
 
 .arabic {
@@ -506,9 +526,10 @@ textarea:focus-visible {
 }
 
 .tafsir summary {
+  padding-block: 0.8rem;
   color: var(--muted);
   cursor: pointer;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
@@ -523,7 +544,7 @@ textarea:focus-visible {
   padding: 0.5rem 0.75rem;
   color: var(--muted);
   background: #f2f1eb;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 
 .crisis {
@@ -539,7 +560,7 @@ textarea:focus-visible {
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--ink);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -559,7 +580,7 @@ textarea:focus-visible {
   border-radius: 10px;
   background: #fbf4df;
   color: var(--ink);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
 }
 
 .suggestions {
@@ -571,13 +592,13 @@ textarea:focus-visible {
 }
 
 .suggestion {
-  min-height: 34px;
+  min-height: 44px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: transparent;
   color: var(--ink);
   padding: 0.26rem 0.7rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   transition:
     transform 0.16s ease-out,
     background 0.16s ease-out,
@@ -622,7 +643,7 @@ textarea {
 }
 
 textarea::placeholder {
-  color: #879087;
+  color: var(--placeholder);
   opacity: 1;
 }
 
@@ -639,7 +660,7 @@ textarea:disabled {
   border-radius: 13px;
   background: var(--moss);
   color: #fffdf8;
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   transition:
     transform 0.16s ease-out,
@@ -652,10 +673,13 @@ textarea:disabled {
 }
 
 .hint {
-  display: block;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  flex-wrap: wrap;
   margin: 0.55rem 0.4rem 0;
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 /* Errors and loading */
@@ -666,13 +690,13 @@ textarea:disabled {
 
 .retry {
   margin-top: 0.75rem;
-  min-height: 34px;
+  min-height: 44px;
   border: 1px solid #be857e;
   border-radius: 9px;
   background: transparent;
   color: var(--alert);
   padding: 0.35rem 0.65rem;
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   transition:
     transform 0.16s ease-out,
     background 0.16s ease-out;
@@ -695,10 +719,16 @@ textarea:disabled {
   width: 58%;
 }
 
+.char-count {
+  color: var(--muted);
+  font-family: ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
 .skeleton .loading-note {
   margin: 0.65rem 0 0.1rem;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
 }
 
 .new-chat:active,
@@ -733,12 +763,65 @@ textarea:disabled {
     border: 0;
   }
 
+  .mobile-only {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
   .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    display: block;
+    width: min(86vw, 320px);
+    max-width: 320px;
+    overflow-y: auto;
+    padding-bottom: max(1.6rem, env(safe-area-inset-bottom));
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition:
+      transform 0.22s ease-out,
+      visibility 0s linear 0.22s;
+    box-shadow: 0 0 48px rgba(23, 58, 49, 0.22);
+  }
+
+  .app.sidebar-open .sidebar {
+    transform: none;
+    visibility: visible;
+    transition:
+      transform 0.22s ease-out,
+      visibility 0s;
+  }
+
+  .sidebar-close {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 0 0 0.75rem auto;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 0.35rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgba(23, 58, 49, 0.42);
+  }
+
+  .sidebar-backdrop[hidden] {
     display: none;
   }
 
   .chat {
-    min-height: 100dvh;
+    height: 100dvh;
+    min-height: 0;
   }
 
   .chat-header {
@@ -767,6 +850,7 @@ textarea:disabled {
 
   .composer {
     padding: 0.75rem;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
 
   .suggestions {
@@ -783,12 +867,46 @@ textarea:disabled {
 
 @media (max-width: 480px) {
   .safety-status,
-  .account-email {
+  .account-email,
+  .chat-person p,
+  .hint-copy {
     display: none;
+  }
+
+  .chat-header {
+    min-height: 56px;
+    gap: 0.45rem;
+    padding: 0.55rem 0.85rem;
+  }
+
+  .chat-person h1 {
+    font-size: 1.05rem;
+  }
+
+  .disclaimer {
+    padding: 0.45rem 0.85rem;
+  }
+
+  .disclaimer-summary {
+    font-size: 0.8125rem;
   }
 
   .account-signin {
     padding-inline: 0.55rem;
+  }
+
+  .suggestions {
+    margin-bottom: 0.5rem;
+  }
+
+  .hint {
+    justify-content: flex-end;
+    margin-top: 0.35rem;
+  }
+
+  .auth-note {
+    margin-bottom: 0.5rem;
+    padding: 0.45rem 0.65rem;
   }
 }
 

@@ -217,10 +217,17 @@ function populateCategories(options) {
 function showCatalogError(error) {
   matchCount.textContent = "";
   sourceNote.textContent = "";
-  results.append(elementText("p", error.message, "error"));
+  results.replaceChildren(elementText("p", error.message, "error"));
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.className = "retry";
+  retry.textContent = "Coba lagi";
+  retry.onclick = load;
+  results.append(retry);
 }
 
 async function load() {
+  results.setAttribute("aria-busy", "true");
   try {
     const response = await fetch("/api/v1/dataset/verses");
     if (!response.ok) throw new Error("Katalog belum dapat dimuat.");
@@ -237,6 +244,8 @@ async function load() {
     render();
   } catch (error) {
     showCatalogError(error);
+  } finally {
+    results.setAttribute("aria-busy", "false");
   }
 }
 

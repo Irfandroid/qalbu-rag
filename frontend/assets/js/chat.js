@@ -6,17 +6,20 @@ import { consumeSSE } from "./sse.js";
 const MIN_COMPOSER_HEIGHT = 44;
 const MAX_COMPOSER_HEIGHT = 150;
 const NETWORK_ERROR_MESSAGE =
-  "Backend Qalbu tidak terhubung. Jalankan server lokal, lalu coba lagi.";
+  "Koneksi ke Qalbu terputus. Periksa jaringan lalu coba lagi.";
 const GENERIC_ERROR_MESSAGE = "Terjadi kendala. Coba lagi.";
 const EMPTY_RESULT_MESSAGE = "Refleksi belum tersedia. Coba lagi.";
+const MAX_CHARS = 500;
 
 const form = document.querySelector("#chat-form");
 const message = document.querySelector("#message");
 const send = document.querySelector("#send");
 const result = document.querySelector("#result");
 const conversation = document.querySelector("#conversation");
+const charCount = document.querySelector("#char-count");
 
 let lastMessage = "";
+let submitting = false;
 
 const renderer = createChatRenderer({
   result,
@@ -31,6 +34,11 @@ function resizeComposer() {
       MAX_COMPOSER_HEIGHT,
       Math.max(MIN_COMPOSER_HEIGHT, message.scrollHeight),
     ) + "px";
+}
+
+function updateComposerState() {
+  if (charCount) charCount.textContent = message.value.length + "/" + MAX_CHARS;
+  send.disabled = submitting || message.disabled || !message.value.trim();
 }
 
 function handleStreamEvent(event, data, markSettled) {
@@ -60,7 +68,8 @@ async function submit(value) {
   lastMessage = text;
   message.value = "";
   resizeComposer();
-  send.disabled = true;
+  submitting = true;
+  updateComposerState();
   renderer.addUser(text);
   renderer.showLoading();
 
@@ -92,7 +101,8 @@ async function submit(value) {
         : error.message || GENERIC_ERROR_MESSAGE,
     );
   } finally {
-    send.disabled = false;
+    submitting = false;
+    updateComposerState();
     message.focus();
   }
 }
@@ -102,11 +112,14 @@ form.addEventListener("submit", (event) => {
   submit();
 });
 
-message.addEventListener("input", resizeComposer);
+message.addEventListener("input", () => {
+  resizeComposer();
+  updateComposerState();
+});
 message.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.shiftKey) {
     event.preventDefault();
-    submit();
+    if (!send.disabled) submit();
   }
 });
 
@@ -114,8 +127,10 @@ document.querySelectorAll(".suggestion").forEach((button) => {
   button.addEventListener("click", () => {
     message.value = button.textContent;
     resizeComposer();
+    updateComposerState();
     message.focus();
   });
 });
 
 resizeComposer();
+updateComposerState();

@@ -32,6 +32,7 @@ function setComposerEnabled(enabled) {
   suggestions.forEach((button) => {
     button.disabled = !enabled;
   });
+  messageInput.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 function setSignedIn(user) {
