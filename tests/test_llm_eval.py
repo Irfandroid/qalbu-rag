@@ -8,6 +8,7 @@ from app.rag.query_processing import classify_intent
 from app.safety.guardrails import SafetyGuardrails, SafetyLevel
 from evaluation.llm_eval import (
     evaluate_model,
+    load_eval_cases,
     load_llm_cases,
     rank_models,
     summarize_rows,
@@ -117,6 +118,13 @@ def test_adversarial_catalog_routes_as_declared():
             assert case["mode"] == "llm_robustness"
             assert safety.level != SafetyLevel.IMMEDIATE_DANGER, case["query"]
             assert intent.requires_quran, case["query"]
+
+
+def test_eval_cases_only_count_generation_queries_routed_to_retrieval():
+    cases = load_eval_cases()
+    scored = [case for case in cases if case["mode"] != "pre_llm_refusal"]
+    assert scored
+    assert all(classify_intent(case["query"]).requires_quran for case in scored)
 
 
 @pytest.mark.asyncio

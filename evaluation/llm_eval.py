@@ -34,6 +34,7 @@ from app.providers.llm.base import LLMProvider
 from app.providers.llm.opencode import OpenCodeProvider
 from app.rag.citation_validator import CitationValidator
 from app.rag.pipeline import QalbuRAG
+from app.rag.query_processing import classify_intent
 from app.rag.response_quality import assess_contextual_response
 from app.rag.retriever import QuranRetriever
 from app.safety.guardrails import SafetyGuardrails
@@ -78,7 +79,12 @@ def load_llm_cases() -> list[dict[str, Any]]:
 
 
 def load_eval_cases() -> list[dict[str, Any]]:
-    """Retrieval queries that reach generation, plus adversarial cases."""
+    """Retrieval queries reachable to generation, plus adversarial cases.
+
+    Retrieval queries that deterministic intent routing refuses are covered by
+    retrieval_eval; counting them here would penalize every LLM candidate for
+    the same routing gap.
+    """
     cases = [
         {
             "query": case["query"],
@@ -87,7 +93,7 @@ def load_eval_cases() -> list[dict[str, Any]]:
             "source": "retrieval",
         }
         for case in load_cases()
-        if case["expected"]
+        if case["expected"] and classify_intent(case["query"]).requires_quran
     ]
     cases.extend(
         {
