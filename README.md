@@ -147,7 +147,7 @@ Console memakai saldo pay-as-you-go (free tier chat model ditolak untuk klien lu
 |---|---|---|
 | API + frontend | [Render](https://render.com) Web Service (Docker) | Free tier tidur setelah 15 menit idle, cold start ~1 menit, RAM 512 MB |
 | Database | [Supabase](https://supabase.com) PostgreSQL + pgvector | Free tier 500 MB, pause setelah 7 hari tanpa aktivitas, 2 project aktif |
-| LLM | [OpenCode Console](https://opencode.ai/console) | `deepseek-v4.1-flash` $0.12/$0.48 per 1M token |
+| LLM | [OpenCode Console](https://opencode.ai/console) | `deepseek-v4.1-flash` $0.15/$0.60 per 1M token |
 | Embedding | [OpenCode Console](https://opencode.ai/console) | `qwen3-embedding-8b` $0.01 per 1M token; request `dimensions=768` |
 
 OpenCode Go (`OPENCODE_BASE_URL=https://opencode.ai/inference/go`, $10/bln dengan allowance

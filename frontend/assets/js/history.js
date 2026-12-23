@@ -23,7 +23,7 @@ const chatForm = document.querySelector("#chat-form");
 const messageInput = document.querySelector("#message");
 
 function isBusy() {
-  return messageInput.disabled || chatForm?.dataset.busy === "true";
+  return chatForm?.dataset.busy === "true";
 }
 
 let sessions = [];
@@ -39,6 +39,7 @@ function historyNodes() {
 
 function snapshot() {
   return historyNodes()
+    .filter((node) => !node.querySelector?.(".skeleton"))
     .map((node) => node.outerHTML)
     .join("");
 }
@@ -76,14 +77,22 @@ function sessionTitle() {
   return firstUser?.textContent?.trim().slice(0, TITLE_LENGTH) || "Chat baru";
 }
 
-function persist() {
-  const item = currentSession();
+function persist(sessionId = currentId) {
+  const item = sessions.find((entry) => entry.id === sessionId);
   if (!item) return;
   item.html = snapshot();
   item.title = sessionTitle();
   item.updatedAt = Date.now();
   save();
   renderHistory();
+}
+
+function flushPending() {
+  if (saveTimer !== null) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+  if (currentId) persist(currentId);
 }
 
 function newSession() {
@@ -120,6 +129,7 @@ function renderHistory() {
     button.title = button.textContent;
     button.onclick = () => {
       if (isBusy()) return;
+      flushPending();
       restore(item);
     };
     row.append(button);
@@ -157,6 +167,9 @@ function restore(item) {
 
   const template = document.createElement("template");
   template.innerHTML = item.html || introHtml;
+  template.content
+    .querySelectorAll(".skeleton")
+    .forEach((node) => node.closest(".message-row")?.remove());
   stripUnsafeNodes(template.content);
   resultNode.before(template.content);
   renderHistory();
@@ -166,6 +179,7 @@ function restore(item) {
 
 function startFreshChat() {
   if (isBusy()) return;
+  flushPending();
   const item = newSession();
   sessions = [item, ...sessions].slice(0, MAX_SESSIONS);
   currentId = item.id;
@@ -192,8 +206,12 @@ newChatButtons.forEach((button) =>
 );
 
 const observer = new MutationObserver(() => {
+  const sessionId = currentId;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(persist, SAVE_DEBOUNCE_MS);
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    persist(sessionId);
+  }, SAVE_DEBOUNCE_MS);
 });
 observer.observe(conversation, { childList: true });
 window.addEventListener("beforeunload", persist);

@@ -66,9 +66,24 @@ def test_shared_runtime_builds_full_pipeline():
     assert isinstance(pipeline, QalbuRAG)
 
 
-def test_allowed_chat_ids_parses_csv_and_ignores_garbage():
+def test_allowed_chat_ids_parses_csv_and_rejects_malformed_values():
     settings = Settings(
-        _env_file=None, telegram_allowed_chat_ids="123, -456, abc, 789,"
+        _env_file=None, telegram_allowed_chat_ids="123, -456, 789,"
     )
     assert allowed_chat_ids(settings) == {123, -456, 789}
     assert allowed_chat_ids(Settings(_env_file=None)) == set()
+    for bad in ("abc", "@channel", "123, abc", " ", ","):
+        with pytest.raises(ValueError):
+            allowed_chat_ids(
+                Settings(_env_file=None, telegram_allowed_chat_ids=bad)
+            )
+
+
+def test_split_message_does_not_cut_html_entities_or_tags():
+    text = ("&amp;<b>" + "a" * 40) * 20
+    chunks = split_message(text, limit=90)
+    assert "".join(chunks) == text
+    assert all(len(chunk) <= 90 for chunk in chunks)
+    for chunk in chunks:
+        assert not chunk.endswith(("&", "&a", "&am", "<", "<b"))
+        assert chunk.count("<") == chunk.count(">")

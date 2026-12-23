@@ -25,6 +25,7 @@ from app.rag.pipeline import QalbuRAG
 from app.rag.runtime import build_rag_pipeline
 
 logger = logging.getLogger(__name__)
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 TELEGRAM_API = "https://api.telegram.org"
 MAX_TELEGRAM_CHARS = 3900
@@ -74,29 +75,38 @@ def format_reply(kind: str, payload: dict[str, Any]) -> str:
     return "\n\n".join(part for part in lines if part)
 
 
-def split_message(text: str, limit: int = MAX_TELEGRAM_CHARS) -> list[str]:
-    """Split on line boundaries so each chunk stays under Telegram's limit."""
+def _safe_cut(text: str, limit: int) -> int:
     if len(text) <= limit:
-        return [text]
+        return len(text)
+    cut = limit
+    while cut > 0:
+        prefix = text[:cut]
+        if prefix.rfind("<") > prefix.rfind(">"):
+            cut = prefix.rfind("<")
+            continue
+        amp = prefix.rfind("&")
+        if amp > prefix.rfind(";"):
+            end = text.find(";", amp + 1, min(len(text), amp + 12))
+            if end == -1 or end >= cut:
+                cut = amp
+                continue
+        return cut
+    return limit
+
+
+def split_message(text: str, limit: int = MAX_TELEGRAM_CHARS) -> list[str]:
+    """Split into valid Telegram HTML chunks without cutting tags or entities."""
     chunks: list[str] = []
-    current: list[str] = []
-    size = 0
-    for line in text.splitlines():
-        while len(line) > limit:
-            if current:
-                chunks.append("\n".join(current))
-                current, size = [], 0
-            chunks.append(line[:limit])
-            line = line[limit:]
-        extra = len(line) + (1 if current else 0)
-        if size + extra > limit:
-            chunks.append("\n".join(current))
-            current, size = [line], len(line)
-        else:
-            current.append(line)
-            size += extra
-    if current:
-        chunks.append("\n".join(current))
+    remaining = text
+    while len(remaining) > limit:
+        cut = _safe_cut(remaining, limit)
+        newline = remaining.rfind("\n", 0, cut)
+        if newline > limit // 2:
+            cut = newline + 1
+        chunks.append(remaining[:cut])
+        remaining = remaining[cut:]
+    if remaining:
+        chunks.append(remaining)
     return [chunk for chunk in chunks if chunk]
 
 
@@ -150,12 +160,17 @@ async def _send_message(
 
 
 def allowed_chat_ids(settings: Settings) -> set[int]:
-    raw = settings.telegram_allowed_chat_ids or ""
+    raw = settings.telegram_allowed_chat_ids
+    if raw is None:
+        return set()
+    items = [item.strip() for item in raw.split(",") if item.strip()]
+    if not items:
+        raise ValueError("TELEGRAM_ALLOWED_CHAT_IDS is set but empty")
     allowed: set[int] = set()
-    for item in raw.split(","):
-        item = item.strip()
-        if item.lstrip("-").isdigit():
-            allowed.add(int(item))
+    for item in items:
+        if not item.lstrip("-").isdigit():
+            raise ValueError("TELEGRAM_ALLOWED_CHAT_IDS contains invalid chat id")
+        allowed.add(int(item))
     return allowed
 
 
@@ -174,8 +189,11 @@ async def run(settings: Settings | None = None) -> None:
         )
         async with httpx.AsyncClient() as client:
             offset = 0
-            for update in await _get_updates(client, token, offset, timeout=0):
-                offset = int(update.get("update_id", offset)) + 1
+            try:
+                for update in await _get_updates(client, token, offset, timeout=0):
+                    offset = int(update.get("update_id", offset)) + 1
+            except (httpx.HTTPError, RuntimeError) as exc:
+                logger.warning("telegram_startup_poll_failed error=%s", type(exc).__name__)
             while True:
                 try:
                     updates = await _get_updates(
@@ -202,15 +220,21 @@ async def run(settings: Settings | None = None) -> None:
                         )
                         await _send_message(client, token, chat_id, reply)
                     except Exception as exc:
-                        logger.exception(
+                        logger.warning(
                             "telegram_message_failed error=%s", type(exc).__name__
                         )
-                        await _send_message(
-                            client,
-                            token,
-                            chat_id,
-                            "Maaf, terjadi kendala saat memproses pesan.",
-                        )
+                        try:
+                            await _send_message(
+                                client,
+                                token,
+                                chat_id,
+                                "Maaf, terjadi kendala saat memproses pesan.",
+                            )
+                        except (httpx.HTTPError, RuntimeError) as send_exc:
+                            logger.warning(
+                                "telegram_fallback_failed error=%s",
+                                type(send_exc).__name__,
+                            )
     finally:
         await close_pool()
 
