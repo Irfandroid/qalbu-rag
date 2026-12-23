@@ -1,3 +1,5 @@
+"""Indonesian emotional themes and retrieval hints; heuristics only, not diagnosis."""
+
 THEMES: dict[str, dict[str, list[str]]] = {
     "kecemasan": {
         "keywords": ["cemas", "takut", "khawatir", "gelisah", "panik"],

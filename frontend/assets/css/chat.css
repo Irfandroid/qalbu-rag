@@ -231,6 +231,76 @@ textarea:focus-visible {
   gap: 0.65rem;
 }
 
+.account {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.account[hidden],
+.account-user[hidden],
+.auth-note[hidden] {
+  display: none;
+}
+
+.account-signin {
+  min-height: 34px;
+  border: 1px solid var(--ink);
+  border-radius: 9px;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.35rem 0.7rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  transition:
+    transform 0.16s ease-out,
+    background 0.16s ease-out;
+}
+
+.account-signin:hover {
+  background: var(--moss);
+  border-color: var(--moss);
+}
+
+.account-user {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.account-avatar {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.account-email {
+  max-width: 16ch;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-signout {
+  min-height: 34px;
+  border: 0;
+  background: transparent;
+  color: var(--moss);
+  padding: 0.2rem 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.account-signout:hover {
+  color: var(--ink);
+}
+
 .privacy {
   color: var(--muted);
   font-family: "Geist Mono", monospace;
@@ -482,6 +552,16 @@ textarea:focus-visible {
   background: var(--paper);
 }
 
+.auth-note {
+  margin: 0 0 0.7rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #d9cba6;
+  border-radius: 10px;
+  background: #fbf4df;
+  color: var(--ink);
+  font-size: 0.78rem;
+}
+
 .suggestions {
   display: flex;
   max-width: 100%;
@@ -507,6 +587,11 @@ textarea:focus-visible {
 .suggestion:hover {
   border-color: var(--moss);
   background: var(--mist);
+}
+
+.suggestion:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .composer-box {
@@ -539,6 +624,10 @@ textarea {
 textarea::placeholder {
   color: #879087;
   opacity: 1;
+}
+
+textarea:disabled {
+  cursor: not-allowed;
 }
 
 .send {
@@ -606,6 +695,12 @@ textarea::placeholder {
   width: 58%;
 }
 
+.skeleton .loading-note {
+  margin: 0.65rem 0 0.1rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
 .new-chat:active,
 .suggestion:active,
 .send:active,
@@ -649,6 +744,13 @@ textarea::placeholder {
   .chat-header {
     min-height: 72px;
     padding-inline: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-left: auto;
   }
 
   .privacy {
@@ -676,6 +778,17 @@ textarea::placeholder {
   .suggestion {
     white-space: nowrap;
     flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .safety-status,
+  .account-email {
+    display: none;
+  }
+
+  .account-signin {
+    padding-inline: 0.55rem;
   }
 }
 

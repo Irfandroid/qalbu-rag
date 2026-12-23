@@ -4,7 +4,16 @@ const STORAGE_KEY = "qalbu.chat-history.v1";
 const MAX_SESSIONS = 12;
 const SAVE_DEBOUNCE_MS = 120;
 const TITLE_LENGTH = 42;
-const UNSAFE_RESTORE_SELECTOR = "script,iframe,object,embed,link";
+const UNSAFE_RESTORE_SELECTOR =
+  "script,iframe,object,embed,link,meta,base,form,style";
+const UNSAFE_URL_PATTERN = /^(?:javascript|vbscript|data):/i;
+const URL_ATTRIBUTES = new Set([
+  "href",
+  "src",
+  "xlink:href",
+  "action",
+  "formaction",
+]);
 
 const conversation = document.querySelector("#conversation");
 const resultNode = document.querySelector("#result");
@@ -114,13 +123,21 @@ function renderHistory() {
   }
 }
 
+function isUnsafeAttribute(attribute) {
+  const name = attribute.name.toLowerCase();
+  if (name.startsWith("on")) return true;
+  if (!URL_ATTRIBUTES.has(name)) return false;
+  const compact = attribute.value.replace(/[\u0000-\u0020]+/g, "");
+  return UNSAFE_URL_PATTERN.test(compact);
+}
+
 function stripUnsafeNodes(fragment) {
   fragment
     .querySelectorAll(UNSAFE_RESTORE_SELECTOR)
     .forEach((node) => node.remove());
   fragment.querySelectorAll("*").forEach((node) => {
     [...node.attributes]
-      .filter((attribute) => attribute.name.startsWith("on"))
+      .filter(isUnsafeAttribute)
       .forEach((attribute) => node.removeAttribute(attribute.name));
   });
 }

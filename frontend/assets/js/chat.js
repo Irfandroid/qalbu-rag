@@ -73,6 +73,13 @@ async function submit(value) {
       },
       body: JSON.stringify({ message: text }),
     });
+    if (response.status === 401) {
+      const next = window.location.pathname + window.location.search;
+      window.location.assign(
+        `/api/v1/auth/google/start?next=${encodeURIComponent(next)}`,
+      );
+      return;
+    }
     await consumeSSE(response, (event, data) => {
       if (event === "done" && settled) return;
       handleStreamEvent(event, data, markSettled);

@@ -2,7 +2,7 @@
 
 `external/indonesian-quran/` menyimpan snapshot ayat Indonesia yang dipakai sebagai artefak
 referensi/seed. Runtime chat tidak membaca file ini langsung; runtime mengambil corpus
-`qalbu-kemenag-v1` dari PostgreSQL lokal.
+`qalbu-kemenag-v1` dari PostgreSQL lokal atau Supabase.
 
 Corpus aktif `qalbu-kemenag-v1` mengambil ayat, terjemahan, dan tafsir dari
 [API Al-Qur'an Kemenag](https://quran-api.lpmqkemenag.id/alquran/data), LPMQ Kementerian Agama RI.
@@ -52,5 +52,5 @@ python -m scripts.scrape_kemenag_manifest --manifest data/manifests/kemenag_corp
 ```
 
 Script memakai endpoint `getAyat` dan `getAyatTafsir`, menyimpan cache mentah lokal yang di-ignore
-Git, memvalidasi provenance Kemenag, membuat embedding Ollama, lalu memasukkan parent document dan
-child chunk ke corpus `qalbu-kemenag-v1`.
+Git, memvalidasi provenance Kemenag, membuat embedding sesuai `EMBEDDING_PROVIDER`, lalu
+memasukkan parent document dan child chunk ke corpus `qalbu-kemenag-v1`.

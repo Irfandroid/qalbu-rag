@@ -1,8 +1,14 @@
+"""Runtime configuration.
+
+LLM, embedding, and database choices are independent environment axes. A
+"local" or "cloud" deployment is just one combination, not a separate mode.
+"""
+
 from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,16 +19,23 @@ class Settings(BaseSettings):
     database_url: str | None = None
     supabase_db_url: str | None = None
     database_ssl: bool = False
-    llm_provider: Literal["ollama", "gemini"] = "ollama"
-    embedding_provider: Literal["ollama", "jina"] = "ollama"
+    llm_provider: Literal["ollama", "gemini", "opencode"] = "ollama"
+    embedding_provider: Literal["ollama", "jina", "opencode"] = "ollama"
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "qwen2.5:3b-instruct"
     ollama_embedding_model: str = "embeddinggemma"
-    ollama_num_ctx: int = 2048
+    ollama_num_ctx: int = 4096
+    ollama_keep_alive: str = "30m"
+    ollama_warmup: bool = True
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-3.5-flash-lite"
     jina_api_key: str | None = None
     jina_embedding_model: str = "jina-embeddings-v5-text-small"
+    opencode_api_key: str | None = None
+    opencode_base_url: str = "https://opencode.ai/inference"
+    opencode_model: str = "deepseek-v4.1-flash"
+    opencode_embedding_model: str = "qwen3-embedding-8b"
+    opencode_reasoning_effort: str | None = None
     quran_corpus: str = Field(
         default="qalbu-kemenag-v1",
         validation_alias="QALBU_CORPUS",
@@ -44,7 +57,19 @@ class Settings(BaseSettings):
     qalbu_profile: str = "local"
     crisis_line: str | None = None
     crisis_line_label: str = "Layanan darurat setempat"
+    google_client_id: str | None = None
+    google_client_secret: str | None = None
+    google_redirect_uri: str | None = None
+    session_secret: str | None = None
+    session_ttl_seconds: int = 60 * 60 * 24 * 7
     log_level: str = "INFO"
+
+    @field_validator("opencode_reasoning_effort", mode="before")
+    @classmethod
+    def blank_reasoning_effort_is_unset(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
     @model_validator(mode="after")
     def embedding_dimension_matches_vector_schema(self) -> "Settings":
@@ -53,6 +78,22 @@ class Settings(BaseSettings):
                 "EMBEDDING_DIMENSIONS must remain 768 until the pgvector column "
                 "and match_quran_chunks function are migrated together."
             )
+        return self
+
+    @model_validator(mode="after")
+    def google_auth_config_is_coherent(self) -> "Settings":
+        values = [
+            self.google_client_id,
+            self.google_client_secret,
+            self.session_secret,
+        ]
+        if any(values) and not all(values):
+            raise ValueError(
+                "GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and SESSION_SECRET must be "
+                "set together, or all left empty to keep chat open."
+            )
+        if self.session_secret and len(self.session_secret) < 32:
+            raise ValueError("SESSION_SECRET must be at least 32 characters.")
         return self
 
     @property
@@ -70,6 +111,12 @@ class Settings(BaseSettings):
             return True
         host = urlsplit(self.database_dsn or "").hostname or ""
         return "supabase.co" in host or "supabase.com" in host
+
+    @property
+    def google_auth_enabled(self) -> bool:
+        return bool(
+            self.google_client_id and self.google_client_secret and self.session_secret
+        )
 
     @property
     def cors_origins(self) -> list[str]:

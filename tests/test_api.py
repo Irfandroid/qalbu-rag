@@ -21,6 +21,7 @@ def test_health_and_chat():
     app.dependency_overrides[get_rag] = lambda: FakeRag()
     client = TestClient(app)
     assert client.get("/api/health").status_code == 200
+    assert client.get("/health").status_code == 200
     response = client.post("/api/v1/chat", json={"message": "Aku sedang sedih"})
     assert response.status_code == 200
     assert "Refleksi ringkas" in response.text
@@ -48,6 +49,7 @@ def test_removed_non_mvp_routes_are_not_registered():
 
 def test_chat_reports_missing_configuration_as_503(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv("SUPABASE_DB_URL", "")
     get_settings.cache_clear()
     response = TestClient(app).post("/api/v1/chat", json={"message": "Aku sedang sedih"})
     assert response.status_code == 503

@@ -1,3 +1,8 @@
+"""Read-only dataset and verse-of-day endpoints."""
+
+import re
+import unicodedata
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.api.dependencies import (
@@ -11,6 +16,15 @@ from app.quran.catalog import CORPUS, build_catalog, daily_date_in_timezone
 from app.rag.citation_validator import source_status
 
 router = APIRouter(tags=["dataset"])
+
+
+def _search_key(value: str) -> str:
+    """Fold diacritics and punctuation so 'hud' matches 'Hūd'."""
+    decomposed = unicodedata.normalize("NFKD", value.casefold())
+    without_marks = "".join(
+        char for char in decomposed if not unicodedata.combining(char)
+    )
+    return re.sub(r"[^a-z0-9]+", " ", without_marks).strip()
 
 
 def _document_payload(document: QuranDocument) -> dict:
@@ -64,14 +78,14 @@ def list_dataset_verses(
             },
         )
     catalog = build_catalog(child_counts)
-    normalized_search = search.strip().casefold() if search else ""
+    normalized_search = _search_key(search or "")
     verses = [
         verse
         for verse in catalog["verses"]
         if surah is None or verse["surah_number"] == surah
         if not normalized_search
-        or normalized_search in verse["verse_key"].casefold()
-        or normalized_search in verse["surah_name"].casefold()
+        or normalized_search in _search_key(verse["verse_key"])
+        or normalized_search in _search_key(verse["surah_name"])
         if category is None or any(item["id"] == category for item in verse["categories"])
     ]
     return {

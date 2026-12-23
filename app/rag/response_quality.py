@@ -1,3 +1,5 @@
+"""Local quality gate and repair prompt for generated reflections."""
+
 import re
 from dataclasses import dataclass
 
@@ -132,8 +134,8 @@ def assess_contextual_response(
 
     if documents:
         cited = {reference.parent_id for reference in response.references}
-        if documents[0].id not in cited:
-            issues.append("missing_primary_reference")
+        if not cited & {document.id for document in documents}:
+            issues.append("missing_reference")
 
     cited_ids = {reference.parent_id for reference in response.references}
     cited_with_tafsir = any(doc.id in cited_ids and doc.tafsir for doc in documents)

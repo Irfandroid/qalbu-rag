@@ -8,6 +8,11 @@ MIN_WORDS_PER_PARENT = 120
 
 
 def build_context(documents: list[QuranDocument], max_context_tokens: int = 1800) -> str:
+    """Build a bounded context block.
+
+    ``max_context_tokens`` is an approximate token budget; the implementation
+    converts it to a word budget because source text is Indonesian prose.
+    """
     words_per_parent = max(
         MIN_WORDS_PER_PARENT,
         max_context_tokens // max(len(documents), 1) // 2,

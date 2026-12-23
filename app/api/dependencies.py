@@ -1,7 +1,8 @@
-"""FastAPI dependency wiring: RAG pipeline and read-only dataset lookups."""
+"""FastAPI dependency wiring: RAG pipeline, auth gate, and dataset lookups."""
 
-from fastapi import HTTPException, Path
+from fastapi import HTTPException, Path, Request
 
+from app.core.auth import SESSION_COOKIE, AuthUser, read_session
 from app.core.config import get_settings
 from app.database.postgres import get_pool
 from app.database.queries import PostgresQuranRepository, chunk_type_counts
@@ -19,6 +20,23 @@ from app.rag.citation_validator import CitationValidator, is_official_kemenag
 from app.rag.pipeline import QalbuRAG
 from app.rag.retriever import QuranRetriever
 from app.safety.guardrails import SafetyGuardrails
+
+
+async def require_user(request: Request) -> AuthUser | None:
+    """Gate chat when Google login is configured; leave the app open otherwise."""
+    settings = get_settings()
+    if not settings.google_auth_enabled:
+        return None
+    user = read_session(settings, request.cookies.get(SESSION_COOKIE))
+    if user is None:
+        raise HTTPException(
+            status_code=401,
+            detail={
+                "code": "AUTH_REQUIRED",
+                "message": "Masuk dengan Google untuk melanjutkan.",
+            },
+        )
+    return user
 
 
 async def get_rag() -> QalbuRAG:
@@ -61,6 +79,9 @@ async def get_rag() -> QalbuRAG:
         crisis_line=settings.crisis_line,
         crisis_line_label=settings.crisis_line_label,
         max_context_tokens=settings.max_context_tokens,
+        generation_timeout_seconds=max(
+            30.0, min(180.0, settings.request_timeout_seconds - 15)
+        ),
     )
 
 

@@ -30,11 +30,20 @@ function setStats(data) {
   values[2].textContent = formatNumber(data.reflection_subset);
 }
 
+function normalizeSearch(value) {
+  return value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
 function matchesFilters(item, query, wantedCategory) {
   const matchesQuery =
     !query ||
-    item.verse_key.includes(query) ||
-    item.surah_name.toLowerCase().includes(query);
+    normalizeSearch(item.verse_key).includes(query) ||
+    normalizeSearch(item.surah_name).includes(query);
   const matchesCategory =
     !wantedCategory ||
     item.categories.some((value) => value.id === wantedCategory);
@@ -88,7 +97,7 @@ function buildSurahSection(items, surahNumber) {
 function render() {
   if (!catalog) return;
 
-  const query = search.value.trim().toLowerCase();
+  const query = normalizeSearch(search.value);
   const wantedCategory = category.value;
   const verses = catalog.verses.filter((item) =>
     matchesFilters(item, query, wantedCategory),

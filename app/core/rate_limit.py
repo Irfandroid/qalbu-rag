@@ -1,3 +1,5 @@
+"""Process-local fixed-window rate limiter."""
+
 import time
 from collections import defaultdict, deque
 from ipaddress import IPv6Address, ip_address

@@ -1,3 +1,5 @@
+import asyncio
+
 import pytest
 
 from app.models.chat import ChatRequest, QalbuResponse, QuranReference
@@ -69,6 +71,12 @@ class SequenceLLM:
 class FailingLLM:
     async def generate(self, query: str, context: str, max_tokens: int = 120):
         raise RuntimeError("provider down")
+
+
+class SlowLLM:
+    async def generate(self, query: str, context: str, max_tokens: int = 120):
+        await asyncio.sleep(5)
+        raise AssertionError("generation timeout must cancel this call")
 
 
 class ExplodingRetriever:
@@ -147,6 +155,71 @@ async def test_generator_failure_returns_retrieved_sources():
     assert "Refleksi AI sedang tidak tersedia" in result["answer"]
     assert result["references"][0]["parent_id"] == SOURCE_ID
     assert result["evidence"]
+
+
+@pytest.mark.asyncio
+async def test_missing_empathy_is_patched_without_second_generation():
+    answer = (
+        "Ayat ini mengajak hati mencari ketenteraman. "
+        "Dalam tafsir yang tersedia, zikir mencakup tasbih dan tahmid."
+    )
+    llm = SequenceLLM(
+        [QalbuResponse(answer=answer, references=[QuranReference(parent_id=SOURCE_ID)])]
+    )
+    rag = build_rag(VectorRetriever(Repository()), llm)
+
+    response = await rag._generate_validated(
+        user_query="Aku merasa hampa",
+        generation_query="Pesan pengguna: Aku merasa hampa",
+        documents=[source()],
+        max_tokens=72,
+        request_id="test-empathy",
+    )
+
+    assert response is not None
+    assert response.answer.startswith("Aku mendengar ini bisa terasa berat.")
+    assert llm.calls == 1
+
+
+@pytest.mark.asyncio
+async def test_embedded_quotation_is_cleaned_without_second_generation():
+    answer = (
+        'Rasa hampa itu bisa terasa berat. Ayat ini mengajak hati mengingat "Allah". '
+        "Dalam tafsir yang tersedia, zikir mencakup tasbih dan tahmid."
+    )
+    llm = SequenceLLM(
+        [QalbuResponse(answer=answer, references=[QuranReference(parent_id=SOURCE_ID)])]
+    )
+    rag = build_rag(VectorRetriever(Repository()), llm)
+
+    response = await rag._generate_validated(
+        user_query="Aku merasa hampa",
+        generation_query="Pesan pengguna: Aku merasa hampa",
+        documents=[source()],
+        max_tokens=72,
+        request_id="test-quotation",
+    )
+
+    assert response is not None
+    assert '"' not in response.answer
+    assert llm.calls == 1
+
+
+@pytest.mark.asyncio
+async def test_generation_timeout_returns_retrieved_sources():
+    rag = QalbuRAG(
+        SafetyGuardrails(),
+        VectorRetriever(Repository()),
+        SlowLLM(),
+        CitationValidator(),
+        generation_timeout_seconds=0.01,
+    )
+
+    result = await first_response(rag, "Aku merasa hidup berat")
+
+    assert result["mode"] == "sources_only"
+    assert result["reason_code"] == "generation_unavailable"
+    assert result["references"][0]["parent_id"] == SOURCE_ID
 
 
 @pytest.mark.asyncio

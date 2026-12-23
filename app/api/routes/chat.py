@@ -1,3 +1,5 @@
+"""Chat HTTP boundary: auth gate, rate limit, timeout, and SSE framing."""
+
 import asyncio
 import json
 import logging
@@ -8,7 +10,8 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
-from app.api.dependencies import get_rag
+from app.api.dependencies import get_rag, require_user
+from app.core.auth import AuthUser
 from app.core.config import get_settings
 from app.core.rate_limit import InMemoryRateLimiter
 from app.models.chat import ChatRequest
@@ -78,6 +81,7 @@ def _done_event(request_id: str) -> str:
 async def stream_chat(
     request: ChatRequest,
     http_request: Request,
+    _user: AuthUser | None = Depends(require_user),  # noqa: B008
     rag: QalbuRAG = Depends(get_rag),  # noqa: B008
 ) -> StreamingResponse:
     # Crisis messages must never be refused by quota; the gate is local and cheap.
@@ -111,7 +115,7 @@ async def stream_chat(
         events(),
         media_type="text/event-stream",
         headers={
-            "Cache-Control": "no-cache",
+            "Cache-Control": "no-store",
             "X-Accel-Buffering": "no",
             "X-Request-ID": request_id,
         },

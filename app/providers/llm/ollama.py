@@ -25,6 +25,7 @@ class OllamaProvider:
         timeout_seconds: float = 90,
         max_retries: int = 3,
         num_ctx: int = 4096,
+        keep_alive: str = "30m",
         client: httpx.AsyncClient | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
@@ -32,12 +33,31 @@ class OllamaProvider:
         self.timeout_seconds = timeout_seconds
         self.max_retries = max_retries
         self.num_ctx = num_ctx
+        self.keep_alive = keep_alive
         self.client = client
+
+    async def warm_up(self) -> None:
+        """Load the model with the production context window before the first chat."""
+        payload = {
+            "model": self.model,
+            "messages": [{"role": "user", "content": "ping"}],
+            "stream": False,
+            "keep_alive": self.keep_alive,
+            "options": {"num_predict": 1, "num_ctx": self.num_ctx},
+        }
+        own_client = self.client is None
+        client = self.client or httpx.AsyncClient(timeout=self.timeout_seconds)
+        try:
+            response = await client.post(f"{self.base_url}/api/chat", json=payload)
+            response.raise_for_status()
+        finally:
+            if own_client:
+                await client.aclose()
 
     async def generate(self, query: str, context: str, max_tokens: int = 120) -> QalbuResponse:
         # ``max_tokens`` limits the natural-language answer; the output budget also
         # has to fit the JSON envelope and citations or the object is truncated.
-        output_token_budget = max(320, max_tokens * 4)
+        output_token_budget = max(192, max_tokens * 3)
         cache_key = sha256(
             f"ollama-v1:{self.model}:{max_tokens}:{output_token_budget}:{self.num_ctx}"
             f"\0{query}\0{context}".encode()
@@ -56,6 +76,7 @@ class OllamaProvider:
             ],
             "stream": False,
             "format": RESPONSE_SCHEMA,
+            "keep_alive": self.keep_alive,
             "options": {
                 "temperature": 0.2,
                 "num_predict": output_token_budget,

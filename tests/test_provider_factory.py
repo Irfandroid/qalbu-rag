@@ -3,9 +3,15 @@ import pytest
 from app.core.config import Settings
 from app.providers.embeddings.jina import JinaEmbeddingProvider
 from app.providers.embeddings.ollama import OllamaEmbeddingProvider
-from app.providers.factory import build_embedding_provider, build_llm_provider
+from app.providers.embeddings.opencode import OpenCodeEmbeddingProvider
+from app.providers.factory import (
+    build_embedding_provider,
+    build_llm_provider,
+    embedding_identity,
+)
 from app.providers.llm.gemini import GeminiProvider
 from app.providers.llm.ollama import OllamaProvider
+from app.providers.llm.opencode import OpenCodeProvider
 
 
 def settings(**overrides) -> Settings:
@@ -34,6 +40,45 @@ def test_missing_cloud_keys_fail_fast():
         build_llm_provider(settings(llm_provider="gemini", gemini_api_key=None))
     with pytest.raises(RuntimeError, match="JINA_API_KEY"):
         build_embedding_provider(settings(embedding_provider="jina", jina_api_key=None))
+    with pytest.raises(RuntimeError, match="OPENCODE_API_KEY"):
+        build_llm_provider(settings(llm_provider="opencode", opencode_api_key=None))
+    with pytest.raises(RuntimeError, match="OPENCODE_API_KEY"):
+        build_embedding_provider(
+            settings(embedding_provider="opencode", opencode_api_key=None)
+        )
+
+
+def test_opencode_providers_are_built_from_settings():
+    current = settings(
+        llm_provider="opencode",
+        embedding_provider="opencode",
+        opencode_api_key="test-key",
+    )
+    llm = build_llm_provider(current)
+    embeddings = build_embedding_provider(current)
+    assert isinstance(llm, OpenCodeProvider)
+    assert llm.model == "deepseek-v4.1-flash"
+    assert llm.base_url == "https://opencode.ai/inference"
+    assert isinstance(embeddings, OpenCodeEmbeddingProvider)
+    assert embeddings.model == "qwen3-embedding-8b"
+    assert embeddings.dimensions == 768
+    assert embedding_identity(current) == ("opencode", "qwen3-embedding-8b")
+    assert llm.reasoning_effort is None
+
+
+def test_opencode_reasoning_effort_env_is_optional():
+    tuned = settings(
+        llm_provider="opencode",
+        opencode_api_key="test-key",
+        opencode_reasoning_effort="low",
+    )
+    assert build_llm_provider(tuned).reasoning_effort == "low"
+    blank = settings(
+        llm_provider="opencode",
+        opencode_api_key="test-key",
+        opencode_reasoning_effort="  ",
+    )
+    assert build_llm_provider(blank).reasoning_effort is None
 
 
 def test_supabase_dsn_wins_and_enables_ssl():

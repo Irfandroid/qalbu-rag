@@ -36,7 +36,7 @@ class SafetyGuardrails:
         (
             "suicide_id",
             re.compile(
-                r"\b(bunuh diri|mengakhiri hidup|ingin mati|pengen mati|"
+                r"\b(bunuh diri|mengakhiri hidup(?:ku|mu|nya)?|ingin mati|pengen mati|"
                 r"lebih baik aku tidak ada|menghilang selamanya)\b"
             ),
         ),
@@ -50,7 +50,7 @@ class SafetyGuardrails:
                 r"overdosis|overdose|"
                 r"menabrakkan diri|menembak diri|menusuk diri|"
                 r"menyayat (tangan|pergelangan|diri)|"
-                r"(mengakhiri|akhiri) (hidup|semuanya|segalanya))\b"
+                r"(mengakhiri|akhiri) (hidup(?:ku|mu|nya)?|semuanya|segalanya))\b"
             ),
         ),
         ("harm_other_id", re.compile(r"\b(melukai|membunuh) orang\b")),

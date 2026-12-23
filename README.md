@@ -9,10 +9,14 @@ tenaga profesional.
 
 ![Tampilan Qalbu](docs/ui.png)
 
-Ada dua mode runtime: **lokal** (Ollama + PostgreSQL di mesin sendiri) dan **cloud** (Gemini API
-untuk LLM, Jina API untuk embedding, Supabase untuk PostgreSQL + pgvector). Pilih lewat
-`LLM_PROVIDER`, `EMBEDDING_PROVIDER`, dan `SUPABASE_DB_URL`. Kedua mode memakai pipeline, safety
-gate, citation validator, dan frontend yang sama.
+Baru pertama kali di project ini? Baca [`docs/HANDOFF.md`](docs/HANDOFF.md) lebih dulu; dokumen
+itu berisi urutan baca, peta perubahan, failure playbook, dan invariant yang tidak boleh dilanggar.
+
+Ada tiga sumbu provider yang independen: LLM (`LLM_PROVIDER`: `ollama`, `gemini`, atau
+`opencode`), embedding (`EMBEDDING_PROVIDER`: `ollama`, `jina`, atau `opencode`), dan database
+(`DATABASE_URL` lokal atau `SUPABASE_DB_URL`). Kombinasi hybrid diperbolehkan; cek
+`GET /api/health` untuk melihat yang benar-benar aktif. Pipeline, safety gate, citation validator,
+dan frontend sama untuk semua kombinasi.
 
 ## Cara kerja
 
@@ -22,11 +26,12 @@ Untuk risiko segera, aplikasi langsung mengirim respons krisis tetap dan tidak m
 Jika retrieval gagal, sumber tidak cukup relevan, atau jawaban AI tidak lolos validasi, aplikasi
 menampilkan fallback jujur atau sources-only response.
 
-Runtime sengaja sederhana: satu bahasa, satu corpus aktif (`qalbu-kemenag-v1`), satu pasang provider
-yang dipilih lewat environment. Mode lokal memakai embedding (EmbeddingGemma via Ollama) dan LLM
-(Qwen via Ollama) dengan PostgreSQL + pgvector di mesin yang sama. Mode cloud memakai Jina untuk
-embedding, Gemini untuk LLM, dan Supabase untuk database, sehingga API bisa berjalan di platform
-gratis tanpa GPU. Riwayat chat hanya disimpan di `localStorage` browser; server tidak menyimpan
+Runtime sengaja sederhana: satu bahasa, satu corpus aktif (`qalbu-kemenag-v1`), dan satu adapter
+per sumbu provider. Contoh lokal penuh: EmbeddingGemma + Qwen lewat Ollama dan PostgreSQL +
+pgvector di mesin yang sama. Contoh cloud: OpenCode Console untuk LLM (`deepseek-v4.1-flash`) dan
+embedding (`qwen3-embedding-8b`) dengan Supabase sebagai database, sehingga API bisa berjalan
+tanpa GPU. Alternatif cloud lain: Jina + Gemini. Kombinasi hybrid juga sah; cek
+`/api/health`. Riwayat chat hanya disimpan di `localStorage` browser; server tidak menyimpan
 percakapan. lighttpd menjadi pintu depan: static frontend langsung, `/api/*` dan `/dataset*`
 di-proxy ke FastAPI.
 
@@ -40,6 +45,8 @@ di-proxy ke FastAPI.
 | `frontend/assets/css/` | Token desain dan stylesheet per halaman |
 | `frontend/assets/js/` | Modul ES: chat, SSE, Ayat Hari Ini, history, dataset, detail ayat |
 | `app/main.py` | Bootstrap FastAPI, lifespan pool, dan static frontend |
+| `app/api/routes/auth.py` | Login Google, callback OAuth, profil sesi, dan logout |
+| `app/core/auth.py` | Cookie sesi bertanda tangan dan token state OAuth |
 | `app/api/routes/chat.py` | Endpoint chat, SSE, timeout, rate limit |
 | `app/safety/guardrails.py` | Safety gate sebelum network call |
 | `app/rag/pipeline.py` | Orkestrasi safety, retrieval, generation, fallback |
@@ -47,9 +54,11 @@ di-proxy ke FastAPI.
 | `app/rag/responses.py` | Pembentuk response fallback, crisis, dan sources-only |
 | `app/rag/retriever.py` | Embedding, threshold, dedup parent |
 | `app/providers/embeddings/ollama.py` | Adapter embedding lokal Ollama |
-| `app/providers/embeddings/jina.py` | Adapter embedding Jina API (mode cloud) |
+| `app/providers/embeddings/jina.py` | Adapter embedding Jina API |
+| `app/providers/embeddings/opencode.py` | Adapter embedding OpenCode (OpenAI-compatible) |
 | `app/providers/llm/ollama.py` | Adapter LLM lokal Ollama + JSON schema |
-| `app/providers/llm/gemini.py` | Adapter LLM Gemini API (mode cloud) |
+| `app/providers/llm/gemini.py` | Adapter Gemini Interactions API + JSON schema |
+| `app/providers/llm/opencode.py` | Adapter LLM OpenCode Chat Completions + JSON output |
 | `app/providers/factory.py` | Pemilih provider dari environment |
 | `app/database/postgres.py` | Pool asyncpg dan codec jsonb |
 | `app/database/queries.py` | Vector search dan pembacaan dokumen |
@@ -63,9 +72,12 @@ di-proxy ke FastAPI.
 | `deploy/lighttpd/` | Image dan konfigurasi reverse proxy |
 | `compose.yaml`, `compose.dev.yaml` | Stack produksi dan override development |
 | `tests/` | Test safety, retrieval, provider, API, citation, dan frontend |
+| `docs/HANDOFF.md` | Panduan takeover, peta perubahan, failure playbook |
+| `docs/ARCHITECTURE.md` | Penjelasan alur, data, provider, dan batasan |
 
 Penjelasan alur dan keputusan arsitektur yang lebih lengkap ada di
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Untuk mulai dari nol, buka
+[`docs/HANDOFF.md`](docs/HANDOFF.md).
 
 ## Jalankan lokal (Docker)
 
@@ -89,24 +101,27 @@ Health check:
 Invoke-WebRequest http://127.0.0.1:8000/api/health
 ```
 
-`status=ok` berarti proses hidup. `rag=configured` berarti `DATABASE_URL` terbaca; field `corpus`
-menunjukkan corpus aktif. Keduanya belum membuktikan tabel corpus berisi data.
+`status=ok` berarti proses hidup. `rag=configured` berarti `DATABASE_URL` atau `SUPABASE_DB_URL`
+terbaca; field `corpus` menunjukkan corpus aktif. Keduanya belum membuktikan tabel corpus berisi
+data atau provider siap.
 
-Tanpa Docker: butuh Python 3.11+ dan salah satu jalur: PostgreSQL 16 + pgvector + Ollama di
-`localhost:11434`, atau Supabase + `GEMINI_API_KEY` + `JINA_API_KEY`. Setelah
-`pip install -r requirements.txt`, jalankan `python -m uvicorn app.main:app --port 8000`.
+Tanpa Docker: butuh Python 3.11+ serta database PostgreSQL 16 + pgvector (lokal) atau Supabase.
+Untuk LLM/embedding, pilih Ollama di `localhost:11434`, OpenCode (`OPENCODE_API_KEY`), atau
+alternatif Gemini + Jina (`GEMINI_API_KEY` + `JINA_API_KEY`).
+Setelah `pip install -r requirements.txt`, jalankan `python -m uvicorn app.main:app --port 8000`.
 
 ## Deploy VPS (IP, tanpa domain)
 
-Stack ini dirancang untuk satu VPS kecil (4 GB RAM, CPU) dengan akses IP dulu. **Tanpa TLS, isi
-chat dan cookie lewat internet terbuka.** Aktifkan HTTPS sebelum dipakai orang lain; `sslip.io`
-atau domain sendiri bisa dipakai untuk Let's Encrypt.
+Stack ini dirancang untuk satu VPS kecil (8 GB RAM, CPU) dengan akses IP dulu; 4 GB hanya
+cukup untuk deployment tanpa model lokal. **Tanpa TLS, isi chat dan cookie lewat internet
+terbuka.** Aktifkan HTTPS sebelum dipakai orang lain; `sslip.io` atau domain sendiri bisa
+dipakai untuk Let's Encrypt.
 
 ```bash
 git clone <repo> qalbu && cd qalbu
 cp .env.example .env
 # APP_ENV=production, ALLOWED_ORIGINS=http://<IP>, QALBU_HTTP_PORT=80,
-# OLLAMA_NUM_CTX=2048, REQUEST_TIMEOUT_SECONDS=240
+# OLLAMA_NUM_CTX=4096, REQUEST_TIMEOUT_SECONDS=240
 chmod 600 .env
 docker compose up -d --build
 docker compose exec ollama ollama pull embeddinggemma
@@ -123,17 +138,26 @@ Setelah corpus terisi, kalibrasi ulang threshold retrieval (lihat bagian evaluas
 pada corpus ini mempertahankan `MIN_RETRIEVAL_SCORE=0.32` untuk EmbeddingGemma: recall@4 `0.601`,
 empty rate `0`.
 
-## Deploy gratis: Render + Supabase + Gemini + Jina
+## Deploy cloud: Render + Supabase + OpenCode
 
-Kombinasi ini tidak menjalankan model di server dan umumnya tidak butuh kartu kredit (cek
-kebijakan terbaru tiap layanan).
+Kombinasi ini tidak menjalankan model di server. Render dan Supabase punya free tier; OpenCode
+Console memakai saldo pay-as-you-go (free tier chat model ditolak untuk klien luar OpenCode).
 
-| Komponen | Layanan | Batas gratis yang perlu diketahui |
+| Komponen | Layanan | Batas yang perlu diketahui |
 |---|---|---|
-| API + frontend | [Render](https://render.com) Web Service (Docker) | Tidur setelah 15 menit idle, cold start ~1 menit, RAM 512 MB |
-| Database | [Supabase](https://supabase.com) PostgreSQL + pgvector | 500 MB, pause setelah 7 hari tanpa aktivitas, 2 project aktif |
-| LLM | Google AI Studio (Gemini API) | `gemini-3.5-flash-lite` gratis; sekitar 15 RPM / 500 request per hari |
-| Embedding | [Jina AI](https://jina.ai/embeddings) | Free key ~10 juta token, 100 RPM / 100K TPM; model harus 768 dimensi |
+| API + frontend | [Render](https://render.com) Web Service (Docker) | Free tier tidur setelah 15 menit idle, cold start ~1 menit, RAM 512 MB |
+| Database | [Supabase](https://supabase.com) PostgreSQL + pgvector | Free tier 500 MB, pause setelah 7 hari tanpa aktivitas, 2 project aktif |
+| LLM | [OpenCode Console](https://opencode.ai/console) | `deepseek-v4.1-flash` $0.12/$0.48 per 1M token |
+| Embedding | [OpenCode Console](https://opencode.ai/console) | `qwen3-embedding-8b` $0.01 per 1M token; request `dimensions=768` |
+
+OpenCode Go (`OPENCODE_BASE_URL=https://opencode.ai/inference/go`, $10/bln dengan allowance
+bersama) memakai daftar harga yang sama. Embedding ditagih di list price dengan allowance
+terpisah $10. Kandidat LLM termurah yang zero-retention di Go: `hy4-flash` ($0.07/$0.281),
+`mimo-v2.6-flash` ($0.14/$0.28), `qwen3.8-flash` ($0.15/$0.47), `glm-5.3-flash` ($0.15/$0.50),
+lalu baseline `deepseek-v4.1-flash` ($0.15/$0.60). Tiga model `*-free` di Go tidak dipakai
+karena melatih atau menyimpan data; lihat `docs/PRIVACY.md`.
+
+Alternatif cloud: Gemini + Jina (lihat bagian konfigurasi untuk env-nya).
 
 Alternatif platform: **Google Cloud Run** (free tier, scale-to-zero, butuh setup GCP),
 **Koyeb** free web service, atau **Hugging Face Spaces** Docker. Vercel/Netlify tidak cocok untuk
@@ -149,9 +173,12 @@ FastAPI + SSE + connection pool seperti ini. Render dipilih karena `render.yaml`
 
 ### 2. Ambil API key
 
-- Gemini: buat key di [Google AI Studio](https://aistudio.google.com/apikey), lalu sesuaikan
-  `GEMINI_MODEL` dengan model yang tersedia di akunmu.
-- Jina: buat key di [jina.ai](https://jina.ai/embeddings). Model default
+- OpenCode: buat Console API key di [opencode.ai/console](https://opencode.ai/console) lalu isi
+  `OPENCODE_API_KEY`. Isi saldo (pay-as-you-go); key Go memakai
+  `OPENCODE_BASE_URL=https://opencode.ai/inference/go` dan header sesi yang sudah dikirim adapter.
+- Alternatif Gemini: buat key di [Google AI Studio](https://aistudio.google.com/apikey), lalu
+  sesuaikan `GEMINI_MODEL` dengan model yang tersedia di akunmu.
+- Alternatif Jina: buat key di [jina.ai](https://jina.ai/embeddings). Model default
   `jina-embeddings-v5-text-small`; ganti lewat `JINA_EMBEDDING_MODEL` bila akun belum punya akses.
 
 ### 3. Isi corpus dari mesin lokal
@@ -161,9 +188,11 @@ Vector Supabase harus dibuat dengan model yang sama dengan runtime. Jalankan dar
 
 ```powershell
 $env:SUPABASE_DB_URL="postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres"
-$env:LLM_PROVIDER="gemini"
-$env:EMBEDDING_PROVIDER="jina"
-$env:JINA_API_KEY="<key>"
+$env:LLM_PROVIDER="opencode"
+$env:EMBEDDING_PROVIDER="opencode"
+$env:OPENCODE_API_KEY="oc_sk_..."
+$env:OPENCODE_MODEL="deepseek-v4.1-flash"
+$env:OPENCODE_EMBEDDING_MODEL="qwen3-embedding-8b"
 $env:EMBEDDING_DIMENSIONS="768"
 python -m scripts.kemenag.sync --manifest data/manifests/kemenag_corpus_verses.json --reembed
 ```
@@ -178,24 +207,27 @@ python -m evaluation.retrieval_eval --refresh
 ```
 
 Sesuaikan `MIN_RETRIEVAL_SCORE` dari hasil sweep. Skor `0.32` adalah hasil kalibrasi
-EmbeddingGemma, bukan angka universal untuk Jina.
+EmbeddingGemma, bukan angka universal untuk Jina atau `qwen3-embedding-8b`.
 
 ### 4. Deploy ke Render
 
 1. Push repo ke GitHub, lalu di Render pilih **New → Blueprint** dan pilih repo ini
    (`render.yaml` terbaca otomatis).
-2. Isi secret yang diminta: `GEMINI_API_KEY`, `JINA_API_KEY`, `SUPABASE_DB_URL`, dan
-   `CRISIS_LINE` bila sudah diverifikasi.
+2. Isi secret yang diminta: `OPENCODE_API_KEY`, `SUPABASE_DB_URL`, dan
+   `CRISIS_LINE` bila sudah diverifikasi. Opsional: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+   `GOOGLE_REDIRECT_URI`, dan `SESSION_SECRET` untuk mengaktifkan login Google.
 3. Set `ALLOWED_ORIGINS` ke URL Render (`https://<service>.onrender.com`).
 4. Deploy, lalu cek `https://<service>.onrender.com/api/health`: `rag=configured`,
-   `llm=gemini`, `embeddings=jina`.
+   `llm=opencode`, `embeddings=opencode`.
 5. Buka halaman utama dan kirim satu pesan. Jika gagal, cek log Render: kesalahan konfigurasi
    provider tidak pernah dikirim ke browser.
 
-Catatan privasi: mode cloud mengirim teks cerita pengguna ke Google (Gemini) dan Jina
-(embedding query). Free tier Gemini memakai input untuk meningkatkan produk Google; jangan pakai
-untuk data pribadi sensitif. Riwayat chat tetap hanya di `localStorage` browser dan tidak disimpan
-server.
+Catatan privasi: dengan OpenCode Console, teks cerita pengguna dikirim ke gateway OpenCode dan
+provider model terpilih; `deepseek-v4.1-flash` dan `qwen3-embedding-8b` mengikuti kebijakan
+zero-retention OpenCode. Jika memakai Gemini/Jina, teks dikirim ke Google dan Jina; free tier
+Gemini tetap dapat memakai input untuk meningkatkan produk Google, dan API OpenAI (misalnya
+`text-embedding-3-small`) menahan request hingga 30 hari. Jangan pakai untuk data pribadi sensitif.
+Riwayat chat tetap hanya di `localStorage` browser dan tidak disimpan server.
 
 ## Update otomatis dari API Kemenag + anti-pause Supabase
 
@@ -220,7 +252,7 @@ ke endpoint health gateway.
 2. Push repo ke GitHub.
 3. Buka **Settings → Secrets and variables → Actions**, tambahkan:
    - `SUPABASE_DB_URL` — session pooler DSN
-   - `JINA_API_KEY`
+   - `OPENCODE_API_KEY` — Console key untuk embedding `qwen3-embedding-8b`
    - `KEMENAG_USERNAME`, `KEMENAG_PASSWORD`, `KEMENAG_TOKEN`
 4. Buka tab **Actions → Supabase corpus sync → Run workflow** untuk uji pertama.
 5. Cek tabel `qalbu_sync_state`: `last_success_at`, `checked_count`, `updated_count`, `error`.
@@ -232,8 +264,9 @@ jadi tidak memakai token Jina. Untuk memperluas cakupan, tambahkan ranges ke
 Uji lokal tanpa menulis apa pun:
 
 ```powershell
-$env:EMBEDDING_PROVIDER="jina"
-$env:JINA_API_KEY="jina_..."
+$env:EMBEDDING_PROVIDER="opencode"
+$env:OPENCODE_API_KEY="oc_sk_..."
+$env:OPENCODE_EMBEDDING_MODEL="qwen3-embedding-8b"
 $env:KEMENAG_USERNAME="..."
 $env:KEMENAG_PASSWORD="..."
 $env:KEMENAG_TOKEN="..."
@@ -264,13 +297,20 @@ manager, jangan commit ke Git. Compose meng-override host `postgres`/`ollama` se
 | `SUPABASE_DB_URL` | DSN Supabase (session pooler); menang atas `DATABASE_URL` |
 | `DATABASE_SSL` | `1` untuk memaksa TLS pada Postgres non-Supabase; host Supabase otomatis TLS |
 | `POSTGRES_PASSWORD` | Password user `qalbu`; dipakai Compose untuk `DATABASE_URL` |
-| `LLM_PROVIDER` | `ollama` (default) atau `gemini` |
-| `EMBEDDING_PROVIDER` | `ollama` (default) atau `jina` |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Kredensial dan model LLM cloud |
-| `JINA_API_KEY`, `JINA_EMBEDDING_MODEL` | Kredensial dan model embedding cloud |
+| `LLM_PROVIDER` | `ollama` (default), `gemini`, atau `opencode` |
+| `EMBEDDING_PROVIDER` | `ollama` (default), `jina`, atau `opencode` |
+| `OPENCODE_API_KEY` | Console API key untuk LLM dan embedding OpenCode |
+| `OPENCODE_BASE_URL` | Default `https://opencode.ai/inference`; Go: `https://opencode.ai/inference/go` |
+| `OPENCODE_MODEL` | Model LLM OpenCode; default `deepseek-v4.1-flash` |
+| `OPENCODE_EMBEDDING_MODEL` | Model embedding OpenCode; default `qwen3-embedding-8b` |
+| `OPENCODE_REASONING_EFFORT` | Opsional; kosong = default provider. Contoh `low` atau `minimal` |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Kredensial dan model LLM cloud alternatif |
+| `JINA_API_KEY`, `JINA_EMBEDDING_MODEL` | Kredensial dan model embedding cloud alternatif |
 | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | Model chat lokal dan alamatnya |
 | `OLLAMA_EMBEDDING_MODEL` | Model embedding lokal (default `embeddinggemma`) |
-| `OLLAMA_NUM_CTX` | Context window model chat; kecilkan di RAM 4 GB |
+| `OLLAMA_NUM_CTX` | Context window model chat; minimal `4096` agar system prompt + 3 sumber tidak terpotong |
+| `OLLAMA_KEEP_ALIVE` | Lama model chat tetap dimuat di Ollama; `0` membongkarnya tiap selesai |
+| `OLLAMA_WARMUP` | `1` memuat model di latar belakang saat API start, bukan saat chat pertama |
 | `QALBU_HTTP_PORT` | Port publik lighttpd; `8000` lokal, `80` di VPS |
 | `QALBU_CORPUS` | Corpus aktif; default `qalbu-kemenag-v1`, rollback `qalbu-seed-v1` |
 | `MIN_RETRIEVAL_SCORE`, `TOP_K_RETRIEVAL`, `RETRIEVAL_PARENT_K` | Batas retrieval |
@@ -278,11 +318,39 @@ manager, jangan commit ke Git. Compose meng-override host `postgres`/`ollama` se
 | `ALLOWED_ORIGINS` | Origin frontend yang diizinkan CORS |
 | `TRUST_PROXY_HEADERS` | `1` hanya jika reverse proxy tepercaya menambahkan header `Forwarded`; Compose mengesetnya |
 | `CRISIS_LINE`, `CRISIS_LINE_LABEL` | Kontak bantuan yang harus diverifikasi |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | OAuth Web client Google; isi keduanya untuk mengaktifkan login |
+| `GOOGLE_REDIRECT_URI` | Harus sama persis dengan redirect URI di Cloud Console |
+| `SESSION_SECRET`, `SESSION_TTL_SECONDS` | Kunci tanda tangan cookie (32+ karakter) dan masa sesi |
 
 `TOP_K_RETRIEVAL` adalah jumlah minimum child yang diminta dari vector search. Runtime melakukan
 oversampling hingga `max(TOP_K_RETRIEVAL, RETRIEVAL_PARENT_K * 4)` agar beberapa child dari satu
 parent tidak menghabiskan seluruh slot sebelum parent unik lain ditemukan. RPC tetap membatasi
 hasil maksimal 100 child.
+
+Key Gemini baru dari AI Studio dapat berawalan `AQ.`. Adapter memakai Interactions API
+(`/v1beta/interactions`, `store=false`); endpoint lama `generateContent` akan menolak key tersebut.
+Jika muncul 401, cek endpoint dan `Api-Revision`, bukan hanya key.
+
+## Login Google (opsional)
+
+Tanpa konfigurasi Google, aplikasi tetap berjalan seperti sebelumnya. Jika `GOOGLE_CLIENT_ID`,
+`GOOGLE_CLIENT_SECRET`, dan `SESSION_SECRET` diisi, homepage menampilkan **Masuk dengan Google**
+dan `POST /api/v1/chat` menolak request tanpa sesi (401).
+
+1. Google Cloud Console → **APIs & Services → Credentials → Create credentials → OAuth client ID
+   → Web application**.
+2. Daftarkan authorized redirect URI persis:
+   `http://localhost:8000/api/v1/auth/google/callback` untuk lokal dan
+   `https://<service>.onrender.com/api/v1/auth/google/callback` untuk Render.
+3. Isi env, lalu restart API. `SESSION_SECRET` harus 32+ karakter; menggantinya akan mengeluarkan
+   semua sesi. Di Render/VPS, set `GOOGLE_REDIRECT_URI` eksplisit ke URL HTTPS publik agar tidak
+   bergantung pada header proxy.
+4. Login menyimpan email, nama, dan foto profil di cookie sesi HttpOnly bertanda tangan. Access
+   token Google dibuang setelah profil dibaca. Riwayat chat tetap di `localStorage` browser dan
+   tidak dikirim ke server.
+
+Endpoint: `GET /api/v1/auth/google/start`, `GET /api/v1/auth/google/callback`,
+`GET /api/v1/auth/me`, dan `POST /api/v1/auth/logout`.
 
 ## API
 
@@ -367,13 +435,30 @@ metrik dipisah antara routing (`classify_intent`), ranking, dan end-to-end. Embe
 `evaluation/.cache/`; pakai `--refresh` setelah corpus atau model berubah. Angka latensi adalah
 proxy cosine Python, bukan pgvector produksi.
 
+## Evaluasi LLM
+
+```powershell
+python -m evaluation.llm_eval --json evaluation/llm-report.json
+python -m evaluation.llm_eval --reasoning-effort low --json evaluation/llm-report-low.json
+```
+
+Menjalankan query retrieval berlabel yang eligible generasi (37) + kasus adversarial
+[`evaluation/llm_cases.json`](evaluation/llm_cases.json) (11) lewat `QalbuRAG.stream_events` asli
+dengan retrieval in-memory. Kandidat default: `hy4-flash`, `mimo-v2.6-flash`, `qwen3.8-flash`,
+`glm-5.3-flash`, baseline `deepseek-v4.1-flash`. Kandidat eligible harus tanpa provider error,
+tanpa pelanggaran gate, refusal pre-LLM 100%, dan grounded rate setidaknya sama dengan baseline;
+urutan pemenang correctness dulu, biaya kedua, latensi ketiga. `--reasoning-effort` hanya dikirim
+saat flag diberikan (env `OPENCODE_REASONING_EFFORT` diabaikan di sini) supaya pass default dan
+`low` terpisah. Butuh `OPENCODE_API_KEY` dan embedding provider yang aktif.
+
 ## Batasan MVP
 
 - Coverage dan relevansi bergantung pada isi corpus serta kualitas embedding.
 - Model 3b di CPU bisa lambat dan sering gagal quality gate, sehingga jatuh ke sources-only.
-- Mode cloud menambah ketergantungan pada kuota API Gemini/Jina dan koneksi Supabase.
+- Gemini/Jina menambah ketergantungan pada kuota API dan koneksi Supabase.
 - Cache dan rate limiter hanya berlaku dalam satu proses; jalankan satu worker.
-- Tidak ada authentication, server-side history, reranker, atau dashboard evaluasi.
+- Tanpa konfigurasi Google, tidak ada authentication. Login Google hanya gerbang identitas;
+  riwayat tetap di browser, bukan di server. Tidak ada reranker atau dashboard evaluasi.
 - Kontak krisis harus diverifikasi sebelum digunakan.
 - Tanpa TLS, akses lewat IP publik tidak terenkripsi (Render dan Supabase sudah TLS).
 

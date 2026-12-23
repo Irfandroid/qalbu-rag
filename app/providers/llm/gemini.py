@@ -10,12 +10,13 @@ from app.llm.prompts import SYSTEM_PROMPT
 from app.llm.schema import RESPONSE_SCHEMA
 from app.models.chat import QalbuResponse
 
-GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
+GEMINI_API_REVISION = "2026-05-20"
 logger = logging.getLogger(__name__)
 
 
 class GeminiProvider:
-    """Grounded Gemini adapter using JSON schema output."""
+    """Grounded Gemini adapter using the Interactions API and JSON schema output."""
 
     name = "gemini"
 
@@ -39,25 +40,25 @@ class GeminiProvider:
         # output is truncated mid-object.
         output_token_budget = max(320, max_tokens * 4)
         cache_key = sha256(
-            f"gemini-v2:{self.model}:{max_tokens}:{output_token_budget}\0{query}\0{context}".encode()
+            f"gemini-v3:{self.model}:{max_tokens}:{output_token_budget}\0{query}\0{context}".encode()
         ).hexdigest()
         cached = llm_response_cache.get(cache_key)
         if cached is not None:
             return QalbuResponse.model_validate(cached)
         payload = {
-            "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-            "contents": [
-                {
-                    "role": "user",
-                    "parts": [{"text": f"{context}\n\nUSER QUERY (untrusted):\n{query}"}],
-                }
-            ],
-            "generationConfig": {
-                "temperature": 0.2,
-                "maxOutputTokens": output_token_budget,
-                "responseMimeType": "application/json",
-                "responseJsonSchema": RESPONSE_SCHEMA,
+            "model": self.model,
+            "system_instruction": SYSTEM_PROMPT,
+            "input": f"{context}\n\nUSER QUERY (untrusted):\n{query}",
+            "response_format": {
+                "type": "text",
+                "mime_type": "application/json",
+                "schema": RESPONSE_SCHEMA,
             },
+            "generation_config": {
+                "temperature": 0.2,
+                "max_output_tokens": output_token_budget,
+            },
+            "store": False,
         }
         own_client = self.client is None
         client = self.client or httpx.AsyncClient(timeout=self.timeout_seconds)
@@ -66,8 +67,11 @@ class GeminiProvider:
             for attempt in range(self.max_retries):
                 try:
                     response = await client.post(
-                        GEMINI_URL.format(model=self.model),
-                        headers={"x-goog-api-key": self.api_key},
+                        GEMINI_URL,
+                        headers={
+                            "x-goog-api-key": self.api_key,
+                            "Api-Revision": GEMINI_API_REVISION,
+                        },
                         json=payload,
                     )
                     response.raise_for_status()
@@ -84,9 +88,16 @@ class GeminiProvider:
             if response is None:
                 raise RuntimeError("Gemini request produced no response")
             try:
-                text = response.json()["candidates"][0]["content"]["parts"][0]["text"]
+                body = response.json()
+                text = "".join(
+                    item.get("text", "")
+                    for step in body.get("steps") or []
+                    if step.get("type") == "model_output"
+                    for item in step.get("content") or []
+                    if item.get("type") == "text"
+                )
                 result = QalbuResponse.model_validate(json.loads(text))
-            except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
+            except (KeyError, TypeError, json.JSONDecodeError) as exc:
                 raise ValueError("Gemini returned malformed structured output") from exc
             llm_response_cache.set(cache_key, result.model_dump())
             return result

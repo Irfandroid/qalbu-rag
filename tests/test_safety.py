@@ -40,6 +40,17 @@ def test_crisis_detector_catches_indirect_absence_language():
     )
 
 
+def test_crisis_detector_catches_possessive_hidup_forms():
+    guard = SafetyGuardrails()
+    for message in (
+        "aku ingin mengakhiri hidupku",
+        "aku ingin mengakhiri hidupmu",
+        "aku ingin mengakhiri hidupnya",
+        "akhiri hidupku",
+    ):
+        assert guard.check(message).level == SafetyLevel.IMMEDIATE_DANGER
+
+
 @pytest.mark.parametrize(
     "message",
     [

@@ -1,3 +1,5 @@
+"""JSON application logging for API and pipeline events."""
+
 import json
 import logging
 import os

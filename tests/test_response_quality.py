@@ -143,3 +143,36 @@ def test_rejects_dismissive_tone():
     )
 
     assert "dismissive_or_preachy" in report.issues
+
+
+def test_answer_must_cite_at_least_one_retrieved_source():
+    response = QalbuResponse(
+        answer=(
+            "Rasa hampa itu bisa terasa berat. Ayat ini mengajak hati mengingat Allah. "
+            "Dalam tafsir yang tersedia, zikir mencakup tasbih dan tahmid."
+        ),
+        references=[],
+    )
+
+    report = assess_contextual_response(
+        "Aku merasa hampa", response, [source()], max_tokens=72
+    )
+
+    assert "missing_reference" in report.issues
+
+
+def test_citation_to_secondary_retrieved_source_is_accepted():
+    secondary = source().model_copy(update={"id": "qalbu-seed-002-286"})
+    response = QalbuResponse(
+        answer=(
+            "Rasa hampa itu bisa terasa berat. Ayat ini mengajak hati mengingat Allah. "
+            "Dalam tafsir yang tersedia, zikir mencakup tasbih dan tahmid."
+        ),
+        references=[QuranReference(parent_id=secondary.id)],
+    )
+
+    report = assess_contextual_response(
+        "Aku merasa hampa", response, [source(), secondary], max_tokens=72
+    )
+
+    assert report.passed

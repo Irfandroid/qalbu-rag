@@ -1,3 +1,5 @@
+"""Narrow embedding provider contract shared by Ollama and Jina."""
+
 from typing import Protocol
 
 

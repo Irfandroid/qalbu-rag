@@ -109,6 +109,23 @@ def test_dataset_api_exposes_references_only():
     assert "tafsir" not in body["verses"][0]
 
 
+def test_dataset_search_ignores_diacritics():
+    app.dependency_overrides[get_dataset_child_counts] = lambda: None
+    try:
+        client = TestClient(app)
+        by_name = client.get("/api/v1/dataset/verses?search=hud")
+        by_folded_name = client.get("/api/v1/dataset/verses?search=ali%20imran")
+    finally:
+        app.dependency_overrides.clear()
+    assert by_name.status_code == 200
+    name_verses = by_name.json()["verses"]
+    assert "11:114" in [verse["verse_key"] for verse in name_verses]
+    assert {verse["surah_number"] for verse in name_verses} == {11}
+    folded_verses = by_folded_name.json()["verses"]
+    assert folded_verses
+    assert {verse["surah_number"] for verse in folded_verses} == {3}
+
+
 def test_dataset_api_uses_actual_child_counts():
     app.dependency_overrides[get_dataset_child_counts] = lambda: {
         "arabic": 282,
@@ -198,6 +215,7 @@ def test_daily_verse_api_returns_source_and_detail_link():
 
 def test_daily_verse_api_reports_missing_source(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv("SUPABASE_DB_URL", "")
     get_settings.cache_clear()
     try:
         response = TestClient(app).get("/api/v1/dataset/verse-of-day")

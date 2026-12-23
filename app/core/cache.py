@@ -1,3 +1,5 @@
+"""Bounded in-memory TTL/LRU cache; one cache per process."""
+
 from collections import OrderedDict
 from dataclasses import dataclass
 from threading import Lock

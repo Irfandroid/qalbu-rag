@@ -11,6 +11,9 @@ const MISSING_TAFSIR = "Tafsir tidak tersedia pada sumber ini.";
 const WHY_SOURCE =
   "Qalbu mencocokkan konteks ceritamu dengan sumber yang tersedia. " +
   "Kamu tetap bebas menilai apakah kaitannya terasa relevan.";
+const SLOW_LOADING_DELAY_MS = 8000;
+const SLOW_LOADING_NOTE =
+  "Model lokal masih menyusun refleksi. Di CPU prosesnya bisa 1–2 menit.";
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -117,12 +120,17 @@ function buildMessageRow(kind) {
 
 export function createChatRenderer({ result, conversation, onRetry }) {
   let pendingRow = null;
+  let slowLoadingTimer = null;
 
   function scrollToLatest() {
     conversation.scrollTop = conversation.scrollHeight;
   }
 
   function clearPending() {
+    if (slowLoadingTimer !== null) {
+      clearTimeout(slowLoadingTimer);
+      slowLoadingTimer = null;
+    }
     if (!pendingRow) return;
     pendingRow.remove();
     pendingRow = null;
@@ -144,6 +152,15 @@ export function createChatRenderer({ result, conversation, onRetry }) {
     bubble.setAttribute("aria-label", "Qalbu sedang menyiapkan refleksi");
     bubble.innerHTML =
       '<div class="bone"></div><div class="bone"></div><div class="bone"></div>';
+    const note = element(
+      "p",
+      "loading-note",
+      "Menyusun refleksi dari sumber…",
+    );
+    bubble.append(note);
+    slowLoadingTimer = setTimeout(() => {
+      note.textContent = SLOW_LOADING_NOTE;
+    }, SLOW_LOADING_DELAY_MS);
     item.append(avatar(), bubble);
     result.before(item);
     pendingRow = item;

@@ -1,5 +1,21 @@
+import pytest
+
+from app.core.config import get_settings
 from app.models.quran import QuranDocument
 from app.models.rag import RetrievalResult
+
+
+@pytest.fixture(autouse=True)
+def google_auth_off(monkeypatch):
+    """Keep tests deterministic even when the developer's .env enables login."""
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "")
+    monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "")
+    monkeypatch.setenv("SESSION_SECRET", "")
+    monkeypatch.setenv("GOOGLE_REDIRECT_URI", "")
+    monkeypatch.setenv("OLLAMA_WARMUP", "0")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
 
 
 def document() -> QuranDocument:

@@ -35,12 +35,13 @@ Komponen aktif hanya satu jalur MVP:
 |---|---|---|
 | UI | `frontend/index.html` + `frontend/assets/js/` | Chat satu halaman, SSE reader, ayat/evidence, riwayat lokal |
 | HTTP | `app/main.py`, `app/api/routes/chat.py` | Static files, CORS, rate limit, timeout, endpoint chat |
+| Auth | `app/core/auth.py`, `app/api/routes/auth.py` | Login Google opsional, cookie sesi bertanda tangan |
 | Safety | `app/safety/guardrails.py` | Deteksi deterministik sebelum network call |
 | Query | `app/rag/query_processing.py` | Normalisasi dan tema retrieval, bukan diagnosis |
-| Embedding | `app/providers/embeddings/ollama.py`, `jina.py` | Query embedding 768 dimensi dengan prefix/task retrieval |
+| Embedding | `app/providers/embeddings/ollama.py`, `jina.py`, `opencode.py` | Query embedding 768 dimensi dengan prefix/task retrieval |
 | Vector DB | PostgreSQL + pgvector (lokal atau Supabase), fungsi `match_quran_chunks` | Cari child chunk corpus aktif |
 | Parent store | `app/database/queries.py` | Ambil dokumen ayat lengkap dari `quran_documents` |
-| LLM | `app/providers/llm/ollama.py`, `gemini.py` | Buat JSON refleksi berdasarkan konteks retrieval |
+| LLM | `app/providers/llm/ollama.py`, `gemini.py`, `opencode.py` | Buat JSON refleksi berdasarkan konteks retrieval |
 | Provider picker | `app/providers/factory.py` | Pilih adapter dari `LLM_PROVIDER` dan `EMBEDDING_PROVIDER` |
 | Guard output | `app/rag/citation_validator.py`, `response_quality.py` | Buang sitasi palsu, cek relevansi, tafsir, nada, panjang |
 
@@ -61,8 +62,9 @@ Komponen aktif hanya satu jalur MVP:
 
 ### 2.2 FastAPI membuat batas request
 
-`app/api/routes/chat.py` melakukan tiga hal sebelum pipeline:
+`app/api/routes/chat.py` melakukan empat hal sebelum pipeline:
 
+- auth gate opsional: jika Google login dikonfigurasi, request tanpa cookie sesi ditolak 401;
 - validasi Pydantic: `message` wajib 1–500 karakter;
 - fixed-window rate limit berbasis IP, default 10 request/menit per proses;
 - timeout request, default 240 detik, lalu event `error` dan `done` jika terlampaui.
@@ -114,7 +116,7 @@ dengan respons di luar ruang Qalbu sebelum embedding. Respons pipeline memakai `
 
 ### 2.5 Embedding query
 
-Provider embedding dipilih dari environment. Mode lokal memakai `OllamaEmbeddingProvider`:
+Provider embedding dipilih dari environment. Jika memilih Ollama, `OllamaEmbeddingProvider`:
 
 ```text
 POST http://ollama:11434/api/embed
@@ -123,7 +125,7 @@ input = "task: search result | query: <teks>"
 dimensions = 768
 ```
 
-Mode cloud memakai `JinaEmbeddingProvider` ke `https://api.jina.ai/v1/embeddings` dengan task
+Jika memilih Jina, `JinaEmbeddingProvider` memanggil `https://api.jina.ai/v1/embeddings` dengan task
 `retrieval.query` untuk query dan `retrieval.passage` untuk dokumen. Keduanya menghasilkan vektor
 768 dimensi.
 
@@ -189,17 +191,29 @@ Source status: ...
 </retrieved_context>
 ```
 
-Budget default `MAX_CONTEXT_TOKENS=1800`. Translation dan tafsir dipotong per parent agar context
-tetap bounded. Arab sengaja tidak diberikan sebagai teks yang harus ditulis ulang model; UI
-menampilkan Arab langsung dari `evidence` sumber.
+Budget default `MAX_CONTEXT_TOKENS=1800`, sebuah perkiraan token yang dikonversi menjadi budget kata
+karena sumbernya prosa Indonesia. Translation dan tafsir dipotong per parent agar context tetap
+bounded. Arab sengaja tidak diberikan sebagai teks yang harus ditulis ulang model; UI menampilkan
+Arab langsung dari `evidence` sumber.
 
 ### 2.8 LLM menghasilkan refleksi terstruktur
 
 Adapter LLM dipilih dari `LLM_PROVIDER`. `OllamaProvider` mengirim system prompt Qalbu, query
 user, context retrieval, dan JSON schema `answer`, `references[parent_id]`, `safety_note` ke
-`/api/chat` dengan `stream=false`. `GeminiProvider` mengirim payload yang setara ke Gemini
-`generateContent` dengan `responseJsonSchema`. Temperature `0.2`; natural-language answer dibatasi
-sekitar 72 token. Provider retry maksimal tiga kali dengan backoff eksponensial.
+`/api/chat` dengan `stream=false`. `GeminiProvider` mengirim payload yang setara ke Interactions
+API (`/v1beta/interactions`, `Api-Revision: 2026-05-20`) dengan `response_format` JSON schema dan
+`store=false`, sehingga tidak ada retensi percakapan di sisi Google. `OpenCodeProvider` memakai
+OpenAI-compatible Chat Completions (`{OPENCODE_BASE_URL}/openai/v1/chat/completions`; default
+`https://opencode.ai/inference`, Go `https://opencode.ai/inference/go`) dengan
+`response_format: {"type":"json_object"}` untuk `deepseek-v4.1-flash`. `OPENCODE_REASONING_EFFORT`
+opsional dikirim sebagai `reasoning_effort` hanya bila tidak kosong. Temperature `0.2`;
+natural-language answer dibatasi sekitar 72 kata. Provider retry maksimal tiga kali dengan
+backoff eksponensial. Usage respons disimpan di `usage_records` in-memory untuk evaluasi.
+
+Embedding OpenCode memakai OpenAI-compatible Embeddings API
+(`/openai/v1/embeddings`) dengan `qwen3-embedding-8b` dan `dimensions=768`. Mengganti provider atau
+model embedding mewajibkan `scripts.kemenag.sync --reembed` karena ruang vektornya tidak
+kompatibel.
 
 Aturan prompt penting:
 
@@ -211,7 +225,9 @@ Aturan prompt penting:
 - jangan mendiagnosis, menggurui, menjanjikan kesembuhan, atau menyebut Qalbu sebagai satu-satunya
   bantuan.
 
-Response LLM dicache in-memory 1 jam berdasarkan provider, model, query, context, dan token budget.
+Response LLM dicache in-memory 1 jam berdasarkan provider, model, effort, query, context, dan token
+budget. `evaluation/llm_eval.py` memilih model LLM lewat pipeline asli: correctness dulu, biaya
+kedua, latensi ketiga; kasus adversarial ada di `evaluation/llm_cases.json`.
 
 ### 2.9 Validasi sitasi dan kualitas
 
@@ -224,13 +240,15 @@ Response LLM dicache in-memory 1 jam berdasarkan provider, model, query, context
 5. Metadata komunitas menambahkan peringatan provenance.
 
 `assess_contextual_response` menolak draft jika tidak mengakui konteks user, tidak menunjukkan
-empati, tidak mencantumkan parent utama, tidak menghubungkan answer ke gagasan nyata dari
-Translation/Tafsir/Themes, tidak mengatribusikan tafsir, memakai bahasa menggurui atau janji hasil,
-menyisipkan Arab/kutipan/nama surah/nomor ayat/wording Inggris, atau melebihi budget.
+empati, tidak mencantumkan satu pun parent retrieved, tidak menghubungkan answer ke gagasan nyata
+dari Translation/Tafsir/Themes, tidak mengatribusikan tafsir, memakai bahasa menggurui atau janji
+hasil, menyisipkan Arab/kutipan/nama surah/nomor ayat/wording Inggris, atau melebihi budget.
 
-Jika gagal, model mendapat satu repair prompt. Jika percobaan kedua tetap gagal, UI menerima
-`sources-only response`: teks singkat bahwa refleksi AI tidak tersedia, tetapi evidence sumber tetap
-ditampilkan.
+Sebelum memanggil model lagi, pipeline mencoba perbaikan deterministik untuk kasus empati yang
+hilang dan tanda kutip berlebih. Jika hasilnya lolos quality gate, tidak ada generation kedua.
+Jika tidak, model mendapat satu repair prompt. Jika percobaan kedua tetap gagal, UI menerima
+`sources-only response`: teks singkat bahwa refleksi AI tidak tersedia, tetapi evidence sumber
+tetap ditampilkan.
 
 ### 2.10 Event SSE ke browser
 
@@ -439,10 +457,14 @@ flowchart LR
 - Cache process-local, TTL, LRU; tidak persisten ke disk.
 - Riwayat chat hanya `localStorage` browser untuk fitur Chat Baru; server tidak menyimpan
   percakapan.
+- Cookie sesi Google (opsional) hanya menyimpan email, nama, dan URL foto, ditandatangani
+  `SESSION_SECRET`; access token Google dibuang setelah profil dibaca.
 - Credential database dan provider API hanya dibaca backend dari environment.
 - Rate limiter juga process-local. Jika nanti multi-instance, gunakan shared rate limiter/store.
 - CPU lokal bisa lambat; cold start model dan latensi inference adalah normal.
-- Mode cloud mengirim teks query ke Gemini dan Jina. Ini harus tercermin di disclaimer UI.
+- Jika memakai Gemini/Jina, teks query dikirim ke Gemini dan Jina. Gemini dipanggil lewat Interactions API
+  dengan `store=false`; free tier tetap dapat memakai input untuk peningkatan produk Google.
+  Ini harus tercermin di disclaimer UI dan dokumentasi privasi.
 
 ## 5. Fallback dan failure matrix
 
@@ -462,25 +484,27 @@ flowchart LR
 
 Mulai dari sini jika ingin memahami project tanpa membaca semua file:
 
-1. `app/main.py` — bootstrap FastAPI dan static frontend.
-2. `app/api/routes/chat.py` — kontrak HTTP/SSE.
-3. `app/api/dependencies.py` — wiring provider dan corpus aktif.
-4. `app/rag/pipeline.py` — orkestrator safety → retrieval → generation → fallback.
-5. `app/rag/responses.py`, `messages.py` — pembentuk response dan teks fallback.
-6. `app/rag/retriever.py` — embedding, threshold, dedup parent.
-7. `app/database/queries.py` — SQL vector search dan parent lookup.
-8. `app/providers/embeddings/ollama.py`, `jina.py` — adapter embedding + cache query.
-9. `app/providers/llm/ollama.py`, `gemini.py` — adapter LLM + JSON schema + cache.
-10. `app/providers/factory.py` — pemilih provider dari environment.
-11. `app/rag/citation_validator.py` — provenance/evidence dari sumber.
-12. `app/rag/response_quality.py` — quality gate dan repair prompt.
-13. `app/safety/guardrails.py` — safety gate deterministik.
-14. `frontend/index.html`, `frontend/assets/js/` — UI, SSE parser, evidence renderer, local history.
-15. `scripts/kemenag/` — parser portal, dokumen, cache, DB, sinkronisasi manual, dan `auto_sync.py`
+1. `docs/HANDOFF.md` — urutan baca, peta perubahan, failure playbook.
+2. `app/main.py` — bootstrap FastAPI dan static frontend.
+3. `app/api/routes/chat.py` — kontrak HTTP/SSE.
+4. `app/api/dependencies.py` — wiring provider dan corpus aktif.
+5. `app/core/auth.py`, `app/api/routes/auth.py` — sesi Google opsional.
+6. `app/rag/pipeline.py` — orkestrator safety → retrieval → generation → fallback.
+7. `app/rag/responses.py`, `messages.py` — pembentuk response dan teks fallback.
+8. `app/rag/retriever.py` — embedding, threshold, dedup parent.
+9. `app/database/queries.py` — SQL vector search dan parent lookup.
+10. `app/providers/embeddings/ollama.py`, `jina.py` — adapter embedding + cache query.
+11. `app/providers/llm/ollama.py`, `gemini.py` — adapter LLM + JSON schema + cache.
+12. `app/providers/factory.py` — pemilih provider dari environment.
+13. `app/rag/citation_validator.py` — provenance/evidence dari sumber.
+14. `app/rag/response_quality.py` — quality gate dan repair prompt.
+15. `app/safety/guardrails.py` — safety gate deterministik.
+16. `frontend/index.html`, `frontend/assets/js/` — UI, SSE parser, evidence renderer, local history.
+17. `scripts/kemenag/` — parser portal, dokumen, cache, DB, sinkronisasi manual, dan `auto_sync.py`
     untuk sync harian langsung dari API.
-16. `.github/workflows/supabase-sync.yml` — jadwal sync + heartbeat Supabase.
-17. `db/init/001_schema.sql`, `supabase/migrations/` — schema, RPC, index, dan state sync.
-18. `tests/` — kontrak safety, retrieval, citation, provider, API, dan UI history.
+18. `.github/workflows/supabase-sync.yml` — jadwal sync + heartbeat Supabase.
+19. `db/init/001_schema.sql`, `supabase/migrations/` — schema, RPC, index, dan state sync.
+20. `tests/` — kontrak safety, retrieval, citation, provider, API, dan UI history.
 
 ## 7. Cara menjalankan dan memverifikasi
 
@@ -502,13 +526,15 @@ Verifikasi kode:
 
 ```powershell
 python -m pytest -q
-python -m ruff check app tests
+python -m ruff check .
 python -m mypy app
 ```
 
 Health `status=ok` hanya berarti proses hidup. Status `rag=configured` berarti `DATABASE_URL`
 atau `SUPABASE_DB_URL` terbaca; field `llm`/`embeddings` menunjukkan provider terpilih. Itu belum
 membuktikan corpus berisi data atau provider siap.
+
+Untuk handoff, baca [`HANDOFF.md`](HANDOFF.md): ada peta perubahan, failure playbook, dan invariant.
 
 ## 8. Audit arsitektur: nilai, biaya, dampak
 
@@ -525,8 +551,8 @@ dan sitasi tidak dipercayakan kepada model.
   `verse_key`, deterministic ID, serta tipe child yang benar-benar memiliki isi; rerun tanpa perubahan
   tidak mengirim ulang row dan tidak menyentuh parent di luar inventory yang diminta. Katalog menghitung
   child dari `quran_chunks` aktual, bukan hanya dari angka manifest.
-- Tidak ada auth, history server, dashboard evaluasi, reranker, atau routing provider dinamis.
-  Provider dipilih lewat environment, bukan per request.
+- Auth Google opsional; tidak ada history server, dashboard evaluasi, reranker, atau routing
+  provider dinamis. Provider dipilih lewat environment, bukan per request.
 - Retrieval memakai heuristic tema sederhana dan threshold statis.
 
 Menambah komponen itu baru bernilai jika metrik nyata menunjukkan masalah: corpus lebih besar,

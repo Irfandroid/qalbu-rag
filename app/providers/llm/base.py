@@ -1,3 +1,5 @@
+"""Narrow LLM provider contract shared by Ollama and Gemini."""
+
 from typing import Protocol
 
 from app.models.chat import QalbuResponse

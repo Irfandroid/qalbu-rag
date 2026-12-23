@@ -5,6 +5,7 @@ grounded generation -> citation/quality validation -> fallback. No user prompt
 reaches an external provider before the safety gate and intent router agree.
 """
 
+import asyncio
 import logging
 import time
 from collections.abc import AsyncIterator
@@ -18,7 +19,11 @@ from app.rag import responses
 from app.rag.citation_validator import CitationValidator
 from app.rag.context_builder import build_context
 from app.rag.query_processing import IntentDecision, classify_intent
-from app.rag.response_quality import assess_contextual_response, build_repair_query
+from app.rag.response_quality import (
+    QualityReport,
+    assess_contextual_response,
+    build_repair_query,
+)
 from app.rag.retriever import QuranRetriever
 from app.safety.guardrails import SafetyGuardrails, SafetyLevel
 
@@ -29,6 +34,14 @@ logger = logging.getLogger(__name__)
 MAX_GENERATION_SOURCES = 3
 # One initial draft plus one repair attempt driven by concrete quality issues.
 MAX_GENERATION_ATTEMPTS = 2
+EMPATHY_PREFIX = "Aku mendengar ini bisa terasa berat. "
+EMPATHY_ISSUES = frozenset({"missing_context_ack", "missing_empathy"})
+QUOTATION_ISSUES = frozenset({"embedded_quotation"})
+_QUOTATION_MARKS = str.maketrans("", "", '"“”')
+
+
+def _strip_embedded_quotes(answer: str) -> str:
+    return answer.translate(_QUOTATION_MARKS).replace(": '", ": ").replace(":'", ":")
 
 
 class QalbuRAG:
@@ -42,6 +55,7 @@ class QalbuRAG:
         crisis_line: str | None = None,
         crisis_line_label: str = "Layanan darurat setempat",
         max_context_tokens: int = 1800,
+        generation_timeout_seconds: float | None = None,
     ) -> None:
         self.safety = safety
         self.retriever = retriever
@@ -51,6 +65,7 @@ class QalbuRAG:
         self.crisis_line = crisis_line
         self.crisis_line_label = crisis_line_label
         self.max_context_tokens = max_context_tokens
+        self.generation_timeout_seconds = generation_timeout_seconds
         self.max_answer_tokens = 72
 
     async def stream_events(
@@ -93,13 +108,28 @@ class QalbuRAG:
 
         generation_started = time.perf_counter()
         try:
-            validated = await self._generate_validated(
-                user_query=request.message,
-                generation_query=f"Pesan pengguna: {request.message}",
-                documents=sources,
-                max_tokens=self.max_answer_tokens,
-                request_id=request_id,
-            )
+            if self.generation_timeout_seconds is None:
+                validated = await self._generate_validated(
+                    user_query=request.message,
+                    generation_query=f"Pesan pengguna: {request.message}",
+                    documents=sources,
+                    max_tokens=self.max_answer_tokens,
+                    request_id=request_id,
+                )
+            else:
+                async with asyncio.timeout(self.generation_timeout_seconds):
+                    validated = await self._generate_validated(
+                        user_query=request.message,
+                        generation_query=f"Pesan pengguna: {request.message}",
+                        documents=sources,
+                        max_tokens=self.max_answer_tokens,
+                        request_id=request_id,
+                    )
+        except TimeoutError:
+            logger.warning("stream_generation_timeout request_id=%s", request_id)
+            yield "response", self._sources_only(sources, decision.level).model_dump(mode="json")
+            yield "done", self._done_payload(started, request_id, retrieval_ms=retrieval_ms)
+            return
         except Exception:
             logger.exception("stream_generation_failed request_id=%s", request_id)
             yield "response", self._sources_only(sources, decision.level).model_dump(mode="json")
@@ -175,6 +205,15 @@ class QalbuRAG:
             )
             if report.passed:
                 return validated
+            repaired = self._repair_without_model(
+                user_query=user_query,
+                response=validated,
+                report=report,
+                documents=documents,
+                max_tokens=max_tokens,
+            )
+            if repaired is not None:
+                return repaired
             logger.warning(
                 "response_quality_failed request_id=%s attempt=%s issues=%s",
                 request_id,
@@ -182,6 +221,42 @@ class QalbuRAG:
                 report.issues,
             )
             prompt = build_repair_query(generation_query, validated, report)
+        return None
+
+    def _repair_without_model(
+        self,
+        *,
+        user_query: str,
+        response: QalbuResponse,
+        report: QualityReport,
+        documents: list[QuranDocument],
+        max_tokens: int,
+    ) -> QalbuResponse | None:
+        """Try safe deterministic fixes before paying for a second generation."""
+        candidates: list[QalbuResponse] = []
+        issues = set(report.issues)
+        if issues and issues <= EMPATHY_ISSUES:
+            candidates.append(
+                response.model_copy(
+                    update={"answer": EMPATHY_PREFIX + response.answer}
+                )
+            )
+        if issues and issues <= QUOTATION_ISSUES:
+            candidates.append(
+                response.model_copy(
+                    update={"answer": _strip_embedded_quotes(response.answer)}
+                )
+            )
+        for candidate in candidates:
+            if len(candidate.answer.split()) > max_tokens:
+                continue
+            if assess_contextual_response(
+                user_query,
+                candidate,
+                documents,
+                max_tokens=max_tokens,
+            ).passed:
+                return candidate
         return None
 
     def _sources_only(
