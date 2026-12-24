@@ -2,9 +2,20 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+MAX_HISTORY_MESSAGES = 6
+MAX_HISTORY_CONTENT = 600
+
+
+class ChatHistoryItem(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=MAX_HISTORY_CONTENT)
+
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=500)
+    history: list[ChatHistoryItem] = Field(
+        default_factory=list, max_length=MAX_HISTORY_MESSAGES
+    )
 
 
 class QuranReference(BaseModel):

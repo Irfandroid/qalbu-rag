@@ -364,8 +364,16 @@ Mengembalikan status proses dan status konfigurasi RAG.
 Request:
 
 ```json
-{"message":"Aku merasa hampa"}
+{
+  "message": "Aku merasa hampa",
+  "history": [
+    {"role": "user", "content": "Aku cemas menghadapi ujian besok."},
+    {"role": "assistant", "content": "Rasa cemas itu berat. Kita bisa menenangkannya pelan-pelan."}
+  ]
+}
 ```
+
+`history` opsional, maksimum 6 item dan 600 karakter per item. Frontend mengirim potongan percakapan aktif dari browser; server tidak menyimpan atau mencatat riwayat. Retrieval memakai maksimum 2 pesan pengguna sebelumnya dan prompt generasi memakai maksimum 4 pesan terakhir sebagai konteks, bukan instruksi baru. Safety gate dan intent routing tetap hanya menilai `message` saat ini.
 
 Response berupa Server-Sent Events dengan event `response`, `crisis`, `error`, dan `done`.
 Routing intent deterministik membedakan refleksi emosional, informasi Al-Qur'an, panduan Islam,

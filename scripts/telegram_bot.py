@@ -2,7 +2,8 @@
 
 Runs on the same machine as the API with no inbound port, webhook, or public
 URL. Messages go through Telegram servers and the configured LLM/embedding
-providers; the bot process stores no conversation history.
+providers; the bot process keeps only a bounded in-memory per-chat history that
+is lost on restart.
 
     python -m scripts.telegram_bot
 """
@@ -20,7 +21,12 @@ import httpx
 from app.core.config import Settings, get_settings
 from app.database.postgres import close_pool, get_pool
 from app.database.queries import PostgresQuranRepository
-from app.models.chat import ChatRequest
+from app.models.chat import (
+    MAX_HISTORY_CONTENT,
+    MAX_HISTORY_MESSAGES,
+    ChatHistoryItem,
+    ChatRequest,
+)
 from app.rag.pipeline import QalbuRAG
 from app.rag.runtime import build_rag_pipeline
 
@@ -111,10 +117,13 @@ def split_message(text: str, limit: int = MAX_TELEGRAM_CHARS) -> list[str]:
 
 
 async def answer_message(
-    rag: QalbuRAG, text: str, request_id: str
+    rag: QalbuRAG,
+    text: str,
+    request_id: str,
+    history: list[ChatHistoryItem] | None = None,
 ) -> str:
     try:
-        request = ChatRequest(message=text)
+        request = ChatRequest(message=text, history=list(history or []))
     except ValueError:
         return f"Pesan maksimal {MAX_QUERY_CHARS} karakter."
     kind: str | None = None
@@ -124,6 +133,23 @@ async def answer_message(
             kind, payload = event_kind, event_payload
     if kind is None:
         return "Maaf, belum ada jawaban yang bisa kukirim. Coba lagi sebentar."
+    answer = payload.get("answer")
+    if (
+        history is not None
+        and kind == "response"
+        and payload.get("mode") != "scope_limit"
+        and isinstance(answer, str)
+        and answer
+    ):
+        history.extend(
+            (
+                ChatHistoryItem(role="user", content=text[:MAX_HISTORY_CONTENT]),
+                ChatHistoryItem(
+                    role="assistant", content=answer[:MAX_HISTORY_CONTENT]
+                ),
+            )
+        )
+        del history[:-MAX_HISTORY_MESSAGES]
     return format_reply(kind, payload)
 
 
@@ -189,6 +215,7 @@ async def run(settings: Settings | None = None) -> None:
         )
         async with httpx.AsyncClient() as client:
             offset = 0
+            histories: dict[int, list[ChatHistoryItem]] = {}
             try:
                 for update in await _get_updates(client, token, offset, timeout=0):
                     offset = int(update.get("update_id", offset)) + 1
@@ -216,7 +243,10 @@ async def run(settings: Settings | None = None) -> None:
                         continue
                     try:
                         reply = await answer_message(
-                            rag, text.strip(), f"tg-{time.time_ns()}"
+                            rag,
+                            text.strip(),
+                            f"tg-{time.time_ns()}",
+                            histories.setdefault(chat_id, []),
                         )
                         await _send_message(client, token, chat_id, reply)
                     except Exception as exc:

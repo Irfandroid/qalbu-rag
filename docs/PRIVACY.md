@@ -30,6 +30,7 @@ ke provider eksternal jika konfigurasinya cloud/hybrid.
   Google; API OpenAI (misalnya `text-embedding-3-small`) menahan request hingga 30 hari. Jangan
   kirim data pribadi sensitif.
 - Cache provider hanya in-memory per proses dan punya TTL; restart service menghapusnya.
+- Memory percakapan tidak disimpan server. Web chat mengirim `history` singkat (maks 6 item) dari localStorage per request; bot Telegram menyimpan maks 6 item per chat hanya di memori proses dan hilang saat restart.
 
 ## Database
 

@@ -10,6 +10,8 @@ const NETWORK_ERROR_MESSAGE =
 const GENERIC_ERROR_MESSAGE = "Terjadi kendala. Coba lagi.";
 const EMPTY_RESULT_MESSAGE = "Refleksi belum tersedia. Coba lagi.";
 const MAX_CHARS = 500;
+const MAX_HISTORY_MESSAGES = 6;
+const MAX_HISTORY_CHARS = 600;
 
 const form = document.querySelector("#chat-form");
 const message = document.querySelector("#message");
@@ -41,6 +43,25 @@ function updateComposerState() {
   send.disabled = submitting || message.disabled || !message.value.trim();
 }
 
+function conversationHistory() {
+  const items = [];
+  conversation
+    .querySelectorAll(".message-row.user, .message-row.assistant")
+    .forEach((row) => {
+      const isUser = row.classList.contains("user");
+      const node = isUser
+        ? row.querySelector(".bubble p")
+        : row.querySelector(".reflection-text");
+      const content = (node?.textContent || "").trim();
+      if (!content) return;
+      items.push({
+        role: isUser ? "user" : "assistant",
+        content: content.slice(0, MAX_HISTORY_CHARS),
+      });
+    });
+  return items.slice(-MAX_HISTORY_MESSAGES);
+}
+
 function handleStreamEvent(event, data, markSettled) {
   if (event === "response") {
     renderer.renderResponse(data);
@@ -66,6 +87,7 @@ async function submit(value) {
     settled = true;
   };
   lastMessage = text;
+  const history = conversationHistory();
   message.value = "";
   resizeComposer();
   submitting = true;
@@ -81,7 +103,7 @@ async function submit(value) {
         "Content-Type": "application/json",
         Accept: "text/event-stream",
       },
-      body: JSON.stringify({ message: text }),
+      body: JSON.stringify({ message: text, history }),
     });
     if (response.status === 401) {
       const next = window.location.pathname + window.location.search;
