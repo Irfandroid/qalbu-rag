@@ -475,7 +475,7 @@ saat flag diberikan (env `OPENCODE_REASONING_EFFORT` diabaikan di sini) supaya p
 - Coverage dan relevansi bergantung pada isi corpus serta kualitas embedding.
 - Model 3b di CPU bisa lambat dan sering gagal quality gate, sehingga jatuh ke sources-only.
 - LLM Gemini menambah ketergantungan pada kuota API dan koneksi Supabase.
-- Cache embedding/LLM dan rate limiter memakai Redis bersama bila \REDIS_URL\ diset; tanpa itu fallback proses-lokal (satu worker).
+- Cache embedding/LLM dan rate limiter memakai Redis bersama bila REDIS_URL diset; tanpa itu fallback proses-lokal (satu worker).
 - Tanpa konfigurasi Google, tidak ada authentication. Login Google hanya gerbang identitas;
   riwayat tetap di browser, bukan di server. Tidak ada reranker atau dashboard evaluasi.
 - Kontak krisis harus diverifikasi sebelum digunakan.
