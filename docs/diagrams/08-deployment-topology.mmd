@@ -1,0 +1,27 @@
+flowchart LR
+    subgraph CLIENT["Klien"]
+        WEB["Frontend statis<br/>index / chat / ayat / dataset"]
+        TG["Telegram bot<br/>scripts/telegram_bot.py"]
+        ST["Streamlit thin client<br/>deploy/streamlit"]
+    end
+    subgraph CORE["Backend bersama"]
+        API["FastAPI app/main.py<br/>routes chat / dataset / health / auth"]
+        RAG["QalbuRAG pipeline<br/>safety · routing · validasi"]
+    end
+    subgraph DATA["Data dan provider"]
+        PG["PostgreSQL lokal / Supabase<br/>pgvector + RPC"]
+        OC["OpenCode API<br/>LLM + embedding"]
+        OL["Ollama lokal<br/>LLM Qwen"]
+        GM["Gemini API"]
+    end
+    WEB -->|"SSE /api/v1/chat"| API
+    TG --> RAG
+    ST -->|"HTTP backend"| API
+    API --> RAG
+    RAG --> PG
+    RAG --> OC
+    RAG --> OL
+    RAG --> GM
+    LOCAL["Compose lokal<br/>Postgres + Ollama"] -.-> PG
+    CLOUD["Render / Koyeb / HF Spaces"] -.-> API
+    VERCEL["qalbu-vercel<br/>Vercel function ASGI"] -.-> API

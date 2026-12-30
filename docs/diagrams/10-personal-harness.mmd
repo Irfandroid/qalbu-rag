@@ -1,0 +1,12 @@
+flowchart TD
+    PROF["personal_harness/data/profil_irfan.txt"] --> CHUNK["_split_text<br/>500 karakter · overlap 50"]
+    CHUNK --> EMB["OpenCode /openai/v1/embeddings<br/>qwen3-embedding-8b · 768 dim"]
+    EMB --> STORE["Matriks numpy<br/>cosine similarity in-memory"]
+    ASK["Streamlit app.py<br/>pertanyaan user"] --> QEMB["Embed pertanyaan<br/>OpenCode embedding"]
+    QEMB --> SEARCH["Top 3 chunk cosine"]
+    STORE --> SEARCH
+    SEARCH --> PROMPT["SYSTEM_PROMPT personal<br/>tanpa saran generik · actionable"]
+    PROMPT --> CHAT["OpenCode /openai/v1/chat/completions<br/>deepseek-v4.1-flash · temp 0.3"]
+    CHAT --> ANSWER["Jawaban personal di Streamlit"]
+    ENV["personal_harness/.env atau .env root<br/>OPENCODE_API_KEY"] -.-> EMB
+    ENV -.-> CHAT

@@ -1,0 +1,11 @@
+flowchart TD
+    LS["localStorage browser<br/>riwayat chat"] --> REQ["POST /api/v1/chat<br/>message + history maks 6"]
+    REQ --> PYD["Pydantic ChatRequest<br/>validasi per item"]
+    PYD --> RET["build_retrieval_query<br/>2 pesan user terakhir · snippet 300 char"]
+    PYD --> GEN["build_generation_query<br/>4 item terakhir · peran user/assistant"]
+    GEN --> FRAME["Dibungkus tag riwayat<br/>tidak tepercaya · BUKAN instruksi baru"]
+    RET --> EMB["Embedding + retrieval"]
+    FRAME --> LLM["LLM grounded"]
+    PYD --> NOSRV["Server tidak menyimpan percakapan"]
+    REQ --> CACHE["Cache proses in-memory TTL<br/>embedding query · LLM response"]
+    CACHE --> DROP["Hilang saat restart / instance baru"]

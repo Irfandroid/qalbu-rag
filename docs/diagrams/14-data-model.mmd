@@ -1,0 +1,43 @@
+erDiagram
+    QURAN_DOCUMENTS ||--o{ QURAN_CHUNKS : parent_id
+    QALBU_SYNC_STATE {
+        text id PK
+        timestamptz last_heartbeat_at
+        timestamptz last_attempt_at
+        timestamptz last_success_at
+        integer checked_count
+        integer updated_count
+        text manifest_version
+        text error
+    }
+    QURAN_DOCUMENTS {
+        text id PK
+        smallint surah_number
+        text surah_name
+        smallint ayah_start
+        smallint ayah_end
+        text arabic_text
+        text translation
+        text tafsir
+        jsonb themes
+        jsonb source
+        jsonb metadata
+        text corpus
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    QURAN_CHUNKS {
+        text id PK
+        text parent_id FK
+        text chunk_type
+        text content
+        vector embedding
+        jsonb metadata
+        text corpus
+        text embedding_provider
+        text embedding_model
+        text embedding_version
+        integer embedding_dimensions
+        text embedding_fingerprint
+        timestamptz created_at
+    }

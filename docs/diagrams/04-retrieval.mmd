@@ -1,0 +1,17 @@
+flowchart TD
+    Q["Retrieval query<br/>pesan + 2 user history"] --> EN["enrich_query<br/>tema + retrieval hints"]
+    EN --> EM["OpenCode embed_query<br/>qwen3-embedding-8b · 768 dim"]
+    EM --> MODE{"RETRIEVAL_MODE"}
+    MODE -->|"vector"| DENSE["match_quran_chunks<br/>cosine pgvector HNSW"]
+    MODE -->|"hybrid"| HYB["match_quran_chunks_hybrid<br/>dense + FTS simple · RRF"]
+    DENSE --> TH{"Skor lolos threshold?<br/>cosine >= MIN_RETRIEVAL_SCORE"}
+    HYB --> TH2{"Dense lolos threshold<br/>atau lexical hit?"}
+    TH --> ACC["Accepted child candidates"]
+    TH2 --> ACC
+    ACC --> DEDUP["Ambil child terkuat per parent<br/>oversampling 4x"]
+    DEDUP --> TOPK["Rank parent · ambil RETRIEVAL_PARENT_K"]
+    TOPK --> FETCH["get_documents parent quran_documents"]
+    FETCH --> FILTER["Filter metadata accusatory"]
+    FILTER --> EMPTY{"Dokumen tersisa?"}
+    EMPTY -->|"tidak"| NOSRC["no_source personalisasi"]
+    EMPTY -->|"ya"| CTX["build_context<br/>arabic diblok · translation/tafsir dibatasi token"]

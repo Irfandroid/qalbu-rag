@@ -1,0 +1,14 @@
+flowchart TD
+    SRC["Kemenag public API / portal<br/>+ manifes kategori mental health"] --> FETCH["scripts/kemenag/fetch_full.py<br/>scrape + cache"]
+    FETCH --> PARSE["parsing.py<br/>normalisasi surah:ayat + dedup"]
+    PARSE --> DOCS["documents.py<br/>parent quran_documents"]
+    PARSE --> CHUNKS["child chunks<br/>arabic · translation · tafsir · themes"]
+    DOCS --> EMB["Embedding<br/>OpenCode qwen3-embedding-8b 768<br/>atau lokal ONNX E5"]
+    CHUNKS --> EMB
+    EMB --> UPSERT["Upsert Postgres / Supabase<br/>quran_documents + quran_chunks"]
+    UPSERT --> IDX["Index HNSW cosine + GIN FTS<br/>RPC match_quran_chunks / hybrid"]
+    GH["GitHub Actions supabase-sync.yml<br/>jadwal harian + manual"] --> AUTO["scripts/kemenag/auto_sync.py<br/>bandingkan fingerprint manifest"]
+    AUTO --> UPSERT
+    HEART["scripts/supabase_heartbeat.py"] --> STATE["qalbu_sync_state<br/>heartbeat anti-pause + error"]
+    AUTO --> STATE
+    UPSERT --> STATE

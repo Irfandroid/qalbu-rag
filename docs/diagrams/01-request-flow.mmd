@@ -1,0 +1,25 @@
+flowchart TD
+    U["Browser / Telegram / Streamlit"] -->|"POST /api/v1/chat"| API["FastAPI boundary<br/>auth opsional · Pydantic · rate limit · timeout"]
+    API --> SAFE{"SafetyGuardrails<br/>deterministik, tanpa network"}
+    SAFE -->|"IMMEDIATE_DANGER"| CRISIS["Event crisis<br/>pesan tetap + kontak bantuan"]
+    SAFE -->|"aman / distress"| ROUTE{"Intent router lokal<br/>6 intent"}
+    ROUTE -->|"non-grounded intent"| SCOPE["scope_limit<br/>tanpa embedding / LLM"]
+    ROUTE -->|"grounded intent"| RQ["Build retrieval query<br/>pesan + 2 user history"]
+    RQ --> EMB["Embedding OpenCode<br/>qwen3-embedding-8b · 768 dim"]
+    EMB --> RET["Retrieval pgvector<br/>dense atau hybrid RRF"]
+    RET --> HAS{"Ada parent lolos<br/>threshold + filter?"}
+    HAS -->|"tidak"| NOSRC["Mode no_source<br/>LLM personal + 1 klarifikasi<br/>tanpa references / evidence"]
+    NOSRC --> NOSRC_OK{"Quality gate listening lulus?"}
+    NOSRC_OK -->|"ya"| OUT_NOSRC["Response mode no_source<br/>tanpa sumber"]
+    NOSRC_OK -->|"tidak / provider gagal"| FALLBACK_NS["Fallback no_context<br/>tanpa sumber"]
+    HAS -->|"ya"| CTX["Context builder<br/>top 3 parent · budget token"]
+    CTX --> LLM["LLM grounded<br/>Ollama / Gemini / OpenCode<br/>JSON schema"]
+    LLM --> GATE["Citation validator + quality gate"]
+    GATE -->|"lulus"| OUT["Response grounded_reflection<br/>+ evidence dari DB"]
+    GATE -->|"gagal setelah retry"| FALLBACK["Response sources_only<br/>evidence tetap tampil"]
+    CRISIS --> SSE["SSE event response / crisis / error + done"]
+    SCOPE --> SSE
+    OUT_NOSRC --> SSE
+    FALLBACK_NS --> SSE
+    OUT --> SSE
+    FALLBACK --> SSE

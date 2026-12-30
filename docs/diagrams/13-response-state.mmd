@@ -1,0 +1,17 @@
+stateDiagram-v2
+    [*] --> Received
+    Received --> Crisis: safety IMMEDIATE_DANGER
+    Received --> ScopeLimit: intent non-grounded
+    Received --> Retrieval: intent grounded
+    Retrieval --> NoSource: dokumen kosong
+    Retrieval --> Generating: ada dokumen
+    Generating --> Grounded: validasi lulus
+    Generating --> SourcesOnly: gagal / timeout / provider error
+    NoSource --> NoSourceGenerated: listening lulus
+    NoSource --> NoSourceFallback: listening gagal
+    NoSourceGenerated --> [*]
+    NoSourceFallback --> [*]
+    Grounded --> [*]
+    SourcesOnly --> [*]
+    Crisis --> [*]
+    ScopeLimit --> [*]

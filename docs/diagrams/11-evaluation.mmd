@@ -1,0 +1,12 @@
+flowchart TD
+    ROUTE_CASES["reflection_routing_cases.json<br/>113 query user<br/>safety · intent · requires_quran · tema"] --> ROUTE_EVAL["reflection_routing_eval.py<br/>offline tanpa network"]
+    ROUTE_EVAL --> ROUTE_RES{"failed == 0?"}
+    VERSE_MAP["reflection_verse_map.json<br/>84 query grounded ke 1-3 verse key"] --> RET_EVAL["retrieval_eval.py<br/>recall@k · MRR · nDCG · threshold sweep"]
+    RET_CASES["retrieval_cases.json"] --> RET_EVAL
+    LLM_CASES["llm_cases.json<br/>adversarial: crisis · injection · over_length"] --> LLM_EVAL["llm_eval.py<br/>jalankan pipeline penuh per model"]
+    RET_EVAL --> LLM_EVAL
+    LLM_EVAL --> GATE["model_gate.py<br/>bandingkan baseline + bootstrap"]
+    ROUTE_RES -->|"gagal"| FIX["perbaiki rule atau label"]
+    ROUTE_RES -->|"lulus"| RELEASE["pytest · ruff · mypy · putuskan rilis"]
+    GATE --> RELEASE
+    FIX --> ROUTE_CASES

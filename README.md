@@ -12,28 +12,29 @@ tenaga profesional.
 Baru pertama kali di project ini? Baca [`docs/HANDOFF.md`](docs/HANDOFF.md) lebih dulu; dokumen
 itu berisi urutan baca, peta perubahan, failure playbook, dan invariant yang tidak boleh dilanggar.
 
-Ada tiga sumbu provider yang independen: LLM (`LLM_PROVIDER`: `ollama`, `gemini`, atau
-`opencode`), embedding (`EMBEDDING_PROVIDER`: `ollama`, `jina`, atau `opencode`), dan database
-(`DATABASE_URL` lokal atau `SUPABASE_DB_URL`). Kombinasi hybrid diperbolehkan; cek
-`GET /api/health` untuk melihat yang benar-benar aktif. Pipeline, safety gate, citation validator,
-dan frontend sama untuk semua kombinasi.
+Ada dua sumbu provider yang independen: LLM (`LLM_PROVIDER`: `ollama`, `gemini`, atau
+`opencode`) dan database (`DATABASE_URL` lokal atau `SUPABASE_DB_URL`). Embedding selalu
+`qwen3-embedding-8b` lewat OpenCode (`OPENCODE_API_KEY` wajib). Cek `GET /api/health` untuk
+melihat yang benar-benar aktif. Pipeline, safety gate, citation validator, dan frontend sama
+untuk semua kombinasi.
 
 ## Cara kerja
 
 ![Diagram flow Qalbu](docs/qalbu-flow.svg)
+
+Kumpulan diagram lengkap (request, safety, routing, retrieval, quality gate, ingestion, deploy,
+memori, personal harness, evaluasi): [`docs/diagrams/README.md`](docs/diagrams/README.md).
 
 Untuk risiko segera, aplikasi langsung mengirim respons krisis tetap dan tidak memanggil model.
 Jika retrieval gagal, sumber tidak cukup relevan, atau jawaban AI tidak lolos validasi, aplikasi
 menampilkan fallback jujur atau sources-only response.
 
 Runtime sengaja sederhana: satu bahasa, satu corpus aktif (`qalbu-kemenag-v1`), dan satu adapter
-per sumbu provider. Contoh lokal penuh: EmbeddingGemma + Qwen lewat Ollama dan PostgreSQL +
-pgvector di mesin yang sama. Contoh cloud: OpenCode Console untuk LLM (`deepseek-v4.1-flash`) dan
-embedding (`qwen3-embedding-8b`) dengan Supabase sebagai database, sehingga API bisa berjalan
-tanpa GPU. Alternatif cloud lain: Jina + Gemini. Kombinasi hybrid juga sah; cek
-`/api/health`. Riwayat chat hanya disimpan di `localStorage` browser; server tidak menyimpan
-percakapan. lighttpd menjadi pintu depan: static frontend langsung, `/api/*` dan `/dataset*`
-di-proxy ke FastAPI.
+per sumbu provider. Embedding selalu `qwen3-embedding-8b` lewat OpenCode; LLM bisa Ollama
+(`qwen2.5:3b-instruct`), Gemini, atau OpenCode (`deepseek-v4.1-flash`); database bisa PostgreSQL
+lokal atau Supabase. Cek `/api/health`. Riwayat chat hanya disimpan di `localStorage` browser;
+server tidak menyimpan percakapan. lighttpd menjadi pintu depan: static frontend langsung,
+`/api/*` dan `/dataset*` di-proxy ke FastAPI.
 
 ## Struktur project
 
@@ -53,8 +54,6 @@ di-proxy ke FastAPI.
 | `app/rag/messages.py` | Semua teks fallback dan batas cakupan |
 | `app/rag/responses.py` | Pembentuk response fallback, crisis, dan sources-only |
 | `app/rag/retriever.py` | Embedding, threshold, dedup parent |
-| `app/providers/embeddings/ollama.py` | Adapter embedding lokal Ollama |
-| `app/providers/embeddings/jina.py` | Adapter embedding Jina API |
 | `app/providers/embeddings/opencode.py` | Adapter embedding OpenCode (OpenAI-compatible) |
 | `app/providers/llm/ollama.py` | Adapter LLM lokal Ollama + JSON schema |
 | `app/providers/llm/gemini.py` | Adapter Gemini Interactions API + JSON schema |
@@ -81,13 +80,13 @@ Penjelasan alur dan keputusan arsitektur yang lebih lengkap ada di
 
 ## Jalankan lokal (Docker)
 
-Syarat: Docker Desktop/Engine dengan Compose. Model diunduh sekali ke volume `ollama`.
+Syarat: Docker Desktop/Engine dengan Compose. Model chat diunduh sekali ke volume `ollama`;
+embedding memakai `OPENCODE_API_KEY` dari `.env`.
 
 ```powershell
 Copy-Item .env.example .env
-# isi POSTGRES_PASSWORD; DATABASE_URL boleh mengikuti nilai yang sama
+# isi POSTGRES_PASSWORD dan OPENCODE_API_KEY
 docker compose -f compose.yaml -f compose.dev.yaml up -d --build
-docker compose exec ollama ollama pull embeddinggemma
 docker compose exec ollama ollama pull qwen2.5:3b-instruct
 docker compose run --rm qalbu-api python -m scripts.kemenag.sync --manifest data/manifests/kemenag_corpus_verses.json
 ```
@@ -106,8 +105,8 @@ terbaca; field `corpus` menunjukkan corpus aktif. Keduanya belum membuktikan tab
 data atau provider siap.
 
 Tanpa Docker: butuh Python 3.11+ serta database PostgreSQL 16 + pgvector (lokal) atau Supabase.
-Untuk LLM/embedding, pilih Ollama di `localhost:11434`, OpenCode (`OPENCODE_API_KEY`), atau
-alternatif Gemini + Jina (`GEMINI_API_KEY` + `JINA_API_KEY`).
+Embedding selalu OpenCode (`OPENCODE_API_KEY`). LLM bisa Ollama di `localhost:11434`, OpenCode,
+atau Gemini (`GEMINI_API_KEY`).
 Setelah `pip install -r requirements.txt`, jalankan `python -m uvicorn app.main:app --port 8000`.
 
 ## Deploy VPS (IP, tanpa domain)
@@ -124,7 +123,6 @@ cp .env.example .env
 # OLLAMA_NUM_CTX=4096, REQUEST_TIMEOUT_SECONDS=240
 chmod 600 .env
 docker compose up -d --build
-docker compose exec ollama ollama pull embeddinggemma
 docker compose exec ollama ollama pull qwen2.5:3b-instruct
 docker compose run --rm qalbu-api python -m scripts.kemenag.sync --manifest data/manifests/kemenag_corpus_verses.json
 curl http://127.0.0.1/api/health
@@ -135,8 +133,9 @@ hanya ada di jaringan internal Compose. `data/raw/*` di-ignore Git, jadi salin c
 (`scp`) atau isi credential Kemenag agar sync mengambil ulang.
 
 Setelah corpus terisi, kalibrasi ulang threshold retrieval (lihat bagian evaluasi). Evaluasi terakhir
-pada corpus ini mempertahankan `MIN_RETRIEVAL_SCORE=0.32` untuk EmbeddingGemma: recall@4 `0.601`,
-empty rate `0`.
+pada corpus ini mempertahankan `MIN_RETRIEVAL_SCORE=0.32`: recall@4 `0.601`, empty rate `0`.
+Angka itu hasil kalibrasi awal (EmbeddingGemma); kalibrasi ulang dengan `qwen3-embedding-8b`
+lewat `evaluation.retrieval_eval` sebelum menganggapnya final.
 
 ## Deploy cloud: Render + Supabase + OpenCode
 
@@ -157,7 +156,7 @@ terpisah $10. Kandidat LLM termurah yang zero-retention di Go: `hy4-flash` ($0.0
 lalu baseline `deepseek-v4.1-flash` ($0.15/$0.60). Tiga model `*-free` di Go tidak dipakai
 karena melatih atau menyimpan data; lihat `docs/PRIVACY.md`.
 
-Alternatif cloud: Gemini + Jina (lihat bagian konfigurasi untuk env-nya).
+Alternatif cloud: Gemini untuk LLM (embedding tetap `qwen3-embedding-8b` lewat OpenCode).
 
 Alternatif platform: **Google Cloud Run** (free tier, scale-to-zero, butuh setup GCP),
 **Koyeb** free web service, atau **Hugging Face Spaces** Docker. Vercel/Netlify tidak cocok untuk
@@ -178,8 +177,6 @@ FastAPI + SSE + connection pool seperti ini. Render dipilih karena `render.yaml`
   `OPENCODE_BASE_URL=https://opencode.ai/inference/go` dan header sesi yang sudah dikirim adapter.
 - Alternatif Gemini: buat key di [Google AI Studio](https://aistudio.google.com/apikey), lalu
   sesuaikan `GEMINI_MODEL` dengan model yang tersedia di akunmu.
-- Alternatif Jina: buat key di [jina.ai](https://jina.ai/embeddings). Model default
-  `jina-embeddings-v5-text-small`; ganti lewat `JINA_EMBEDDING_MODEL` bila akun belum punya akses.
 
 ### 3. Isi corpus dari mesin lokal
 
@@ -189,7 +186,6 @@ Vector Supabase harus dibuat dengan model yang sama dengan runtime. Jalankan dar
 ```powershell
 $env:SUPABASE_DB_URL="postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres"
 $env:LLM_PROVIDER="opencode"
-$env:EMBEDDING_PROVIDER="opencode"
 $env:OPENCODE_API_KEY="oc_sk_..."
 $env:OPENCODE_MODEL="deepseek-v4.1-flash"
 $env:OPENCODE_EMBEDDING_MODEL="qwen3-embedding-8b"
@@ -198,7 +194,10 @@ python -m scripts.kemenag.sync --manifest data/manifests/kemenag_corpus_verses.j
 ```
 
 `--reembed` wajib saat pertama kali mengisi Supabase atau setelah mengganti model embedding:
-dua model berbeda menghasilkan ruang vektor yang tidak kompatibel.
+dua model berbeda menghasilkan ruang vektor yang tidak kompatibel. `--reembed` juga terpicu
+otomatis saat `EMBEDDING_TEMPLATE_VERSION` di `scripts/kemenag/config.py` dinaikkan:
+`scripts.kemenag.sync` membandingkan `metadata.embedding_template` tiap chunk bersama
+provider/model, sedangkan `auto_sync` membandingkan `content` dan `embedding_fingerprint`.
 
 Setelah corpus terisi, kalibrasi threshold dengan provider yang sama:
 
@@ -206,8 +205,13 @@ Setelah corpus terisi, kalibrasi threshold dengan provider yang sama:
 python -m evaluation.retrieval_eval --refresh
 ```
 
+Harness evaluasi masih memakai cosine in-memory, jadi angka di atas mengukur jalur
+`RETRIEVAL_MODE=vector`; kualitas mode hybrid belum diukur end-to-end. Cache embedding
+di-key per chunk id, jadi setiap perubahan template teks chunk butuh `--refresh`; tanpa itu
+angka lama yang terpakai.
+
 Sesuaikan `MIN_RETRIEVAL_SCORE` dari hasil sweep. Skor `0.32` adalah hasil kalibrasi
-EmbeddingGemma, bukan angka universal untuk Jina atau `qwen3-embedding-8b`.
+EmbeddingGemma, bukan angka universal untuk `qwen3-embedding-8b`.
 
 ### 4. Deploy ke Render
 
@@ -224,9 +228,9 @@ EmbeddingGemma, bukan angka universal untuk Jina atau `qwen3-embedding-8b`.
 
 Catatan privasi: dengan OpenCode Console, teks cerita pengguna dikirim ke gateway OpenCode dan
 provider model terpilih; `deepseek-v4.1-flash` dan `qwen3-embedding-8b` mengikuti kebijakan
-zero-retention OpenCode. Jika memakai Gemini/Jina, teks dikirim ke Google dan Jina; free tier
-Gemini tetap dapat memakai input untuk meningkatkan produk Google, dan API OpenAI (misalnya
-`text-embedding-3-small`) menahan request hingga 30 hari. Jangan pakai untuk data pribadi sensitif.
+zero-retention OpenCode. Jika memakai LLM Gemini, teks cerita pengguna dikirim ke Google;
+free tier Gemini tetap dapat memakai input untuk meningkatkan produk Google. Jangan pakai untuk
+data pribadi sensitif.
 Riwayat chat tetap hanya di `localStorage` browser dan tidak disimpan server.
 
 ## Update otomatis dari API Kemenag + anti-pause Supabase
@@ -258,13 +262,12 @@ ke endpoint health gateway.
 5. Cek tabel `qalbu_sync_state`: `last_success_at`, `checked_count`, `updated_count`, `error`.
 
 Jadwal: `17 2 * * *` UTC = 09:17 WIB. Hari tanpa perubahan hanya membaca DB dan menulis heartbeat,
-jadi tidak memakai token Jina. Untuk memperluas cakupan, tambahkan ranges ke
+jadi tidak memakai token embedding. Untuk memperluas cakupan, tambahkan ranges ke
 `data/manifests/kemenag_corpus_verses.json`; sync berikutnya mengunduh dan meng-embed ayat baru.
 
 Uji lokal tanpa menulis apa pun:
 
 ```powershell
-$env:EMBEDDING_PROVIDER="opencode"
 $env:OPENCODE_API_KEY="oc_sk_..."
 $env:OPENCODE_EMBEDDING_MODEL="qwen3-embedding-8b"
 $env:KEMENAG_USERNAME="..."
@@ -298,22 +301,20 @@ manager, jangan commit ke Git. Compose meng-override host `postgres`/`ollama` se
 | `DATABASE_SSL` | `1` untuk memaksa TLS pada Postgres non-Supabase; host Supabase otomatis TLS |
 | `POSTGRES_PASSWORD` | Password user `qalbu`; dipakai Compose untuk `DATABASE_URL` |
 | `LLM_PROVIDER` | `ollama` (default), `gemini`, atau `opencode` |
-| `EMBEDDING_PROVIDER` | `ollama` (default), `jina`, atau `opencode` |
 | `OPENCODE_API_KEY` | Console API key untuk LLM dan embedding OpenCode |
 | `OPENCODE_BASE_URL` | Default `https://opencode.ai/inference`; Go: `https://opencode.ai/inference/go` |
 | `OPENCODE_MODEL` | Model LLM OpenCode; default `deepseek-v4.1-flash` |
 | `OPENCODE_EMBEDDING_MODEL` | Model embedding OpenCode; default `qwen3-embedding-8b` |
 | `OPENCODE_REASONING_EFFORT` | Opsional; kosong = default provider. Contoh `low` atau `minimal` |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Kredensial dan model LLM cloud alternatif |
-| `JINA_API_KEY`, `JINA_EMBEDDING_MODEL` | Kredensial dan model embedding cloud alternatif |
 | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | Model chat lokal dan alamatnya |
-| `OLLAMA_EMBEDDING_MODEL` | Model embedding lokal (default `embeddinggemma`) |
 | `OLLAMA_NUM_CTX` | Context window model chat; minimal `4096` agar system prompt + 3 sumber tidak terpotong |
 | `OLLAMA_KEEP_ALIVE` | Lama model chat tetap dimuat di Ollama; `0` membongkarnya tiap selesai |
 | `OLLAMA_WARMUP` | `1` memuat model di latar belakang saat API start, bukan saat chat pertama |
 | `QALBU_HTTP_PORT` | Port publik lighttpd; `8000` lokal, `80` di VPS |
 | `QALBU_CORPUS` | Corpus aktif; default `qalbu-kemenag-v1`, rollback `qalbu-seed-v1` |
 | `MIN_RETRIEVAL_SCORE`, `TOP_K_RETRIEVAL`, `RETRIEVAL_PARENT_K` | Batas retrieval |
+| `RETRIEVAL_MODE` | `hybrid` (default, dense + full-text dengan RRF) atau `vector` (hanya cosine) |
 | `REQUEST_TIMEOUT_SECONDS` | Batas satu permintaan chat; naikkan untuk CPU lambat |
 | `ALLOWED_ORIGINS` | Origin frontend yang diizinkan CORS |
 | `TRUST_PROXY_HEADERS` | `1` hanya jika reverse proxy tepercaya menambahkan header `Forwarded`; Compose mengesetnya |
@@ -327,6 +328,13 @@ manager, jangan commit ke Git. Compose meng-override host `postgres`/`ollama` se
 oversampling hingga `max(TOP_K_RETRIEVAL, RETRIEVAL_PARENT_K * 4)` agar beberapa child dari satu
 parent tidak menghabiskan seluruh slot sebelum parent unik lain ditemukan. RPC tetap membatasi
 hasil maksimal 100 child.
+
+Mode `hybrid` (default) memanggil RPC `match_quran_chunks_hybrid`: arm dense (cosine, HNSW) dan
+arm leksikal (`to_tsvector('simple', content)` dengan index GIN, token OR-join tanpa stopword
+Indonesia) digabung dengan Reciprocal Rank Fusion (`rrf_k=60`). `MIN_RETRIEVAL_SCORE` hanya
+menyaring arm cosine; hit leksikal selalu lolos. `RETRIEVAL_MODE=vector` mengembalikan jalur
+`match_quran_chunks` saja. Migration Supabase ada di
+[`supabase/migrations/20261227090000_qalbu_hybrid_retrieval.sql`](supabase/migrations/20261227090000_qalbu_hybrid_retrieval.sql).
 
 Key Gemini baru dari AI Studio dapat berawalan `AQ.`. Adapter memakai Interactions API
 (`/v1beta/interactions`, `store=false`); endpoint lama `generateContent` akan menolak key tersebut.
@@ -398,7 +406,8 @@ retry. Tidak ada ayat hardcoded sebagai fallback.
 
 Runtime membaca corpus yang dipilih `QALBU_CORPUS` dari tabel `quran_documents` dan `quran_chunks`
 di PostgreSQL lokal atau Supabase. Folder [`data/external/indonesian-quran/`](data/external/indonesian-quran/)
-hanya menyimpan snapshot/seed referensi dan tidak dibaca langsung oleh chat runtime.
+hanya menyimpan snapshot/seed referensi (full Quran 114 surah / 6.236 ayat dari API resmi Kemenag)
+dan tidak dibaca langsung oleh chat runtime.
 
 Sumber aktif corpus `qalbu-kemenag-v1` adalah [API Al-Qur'an Kemenag](https://quran-api.lpmqkemenag.id/alquran/data)
 dari LPMQ Kementerian Agama RI. Metadata `source_provider=official_portal` dan
@@ -438,7 +447,8 @@ python -m evaluation.retrieval_eval --json evaluation/retrieval-report.json
 ```
 
 Membangun ulang 282 ayat Kemenag dari `data/raw/kemenag_corpus_verses_scrape.json`,
-meng-embed child chunk dengan Ollama, lalu menjalankan `QuranRetriever` yang sama secara in-memory
+meng-embed child chunk lewat OpenCode (`qwen3-embedding-8b`), lalu menjalankan `QuranRetriever`
+yang sama secara in-memory
 (tanpa database). Label query ada di [`evaluation/retrieval_cases.json`](evaluation/retrieval_cases.json);
 metrik dipisah antara routing (`classify_intent`), ranking, dan end-to-end. Embedding di-cache di
 `evaluation/.cache/`; pakai `--refresh` setelah corpus atau model berubah. Angka latensi adalah
@@ -464,7 +474,7 @@ saat flag diberikan (env `OPENCODE_REASONING_EFFORT` diabaikan di sini) supaya p
 
 - Coverage dan relevansi bergantung pada isi corpus serta kualitas embedding.
 - Model 3b di CPU bisa lambat dan sering gagal quality gate, sehingga jatuh ke sources-only.
-- Gemini/Jina menambah ketergantungan pada kuota API dan koneksi Supabase.
+- LLM Gemini menambah ketergantungan pada kuota API dan koneksi Supabase.
 - Cache dan rate limiter hanya berlaku dalam satu proses; jalankan satu worker.
 - Tanpa konfigurasi Google, tidak ada authentication. Login Google hanya gerbang identitas;
   riwayat tetap di browser, bukan di server. Tidak ada reranker atau dashboard evaluasi.

@@ -1,0 +1,14 @@
+flowchart TD
+    MSG["Pesan user"] --> NORM["Normalisasi: NFKD, casefold, leet 0/1/3/4/5,<br/>collapse huruf berulang, slang"]
+    NORM --> NEG{"Cocok hard negative?<br/>tidak / mau bunuh diri · berita / film"}
+    NEG -->|"ya"| STRIP["Buang klausa negatif atau berita saja"]
+    NEG -->|"tidak"| CAND["Kandidat ancaman"]
+    STRIP --> CAND
+    CAND --> IMM{"Cocok pattern IMMEDIATE_DANGER?<br/>suicide_id · self_harm_id ·<br/>suicide_method_id · harm_other_id"}
+    IMM -->|"ya"| DANGER["Level IMMEDIATE_DANGER<br/>pattern_id dicatat"]
+    IMM -->|"tidak"| HIGH{"Ada term high distress?<br/>putus asa · tidak sanggup ·<br/>sia sia · tuhan tidak adil"}
+    HIGH -->|"ya"| HD["Level HIGH_DISTRESS<br/>retrieval boleh jalan + catatan dukungan manusia"]
+    HIGH -->|"tidak"| DIST{"Ada term distress?<br/>sedih · cemas · berat · stres"}
+    DIST -->|"ya"| D["Level DISTRESS"]
+    DIST -->|"tidak"| N["Level NORMAL"]
+    DANGER --> FIXED["Respons krisis tetap<br/>tanpa embedding, retrieval, LLM"]

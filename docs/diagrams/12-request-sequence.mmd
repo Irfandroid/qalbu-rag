@@ -1,0 +1,43 @@
+sequenceDiagram
+    autonumber
+    participant B as Browser
+    participant API as FastAPI /api/v1/chat
+    participant S as SafetyGuardrails
+    participant R as Intent router
+    participant T as Retriever + pgvector
+    participant L as LLM provider
+    participant V as Validator + quality gate
+    B->>API: POST message + history
+    API->>API: auth, Pydantic, rate limit
+    API->>S: check(message)
+    alt IMMEDIATE_DANGER
+        S-->>API: level immediate_danger
+        API-->>B: SSE event crisis + done
+    else aman
+        S-->>API: level normal/distress/high_distress
+        API->>R: classify_intent(message)
+        alt non-grounded
+            R-->>API: requires_quran false
+            API-->>B: SSE response scope_limit + done
+        else grounded
+            R-->>API: intent + tema
+            API->>T: embed query + search
+            T-->>API: parents atau kosong
+            alt dokumen kosong
+                API->>L: generate listening tanpa sumber
+                L-->>API: answer
+                API->>V: assess_listening_response
+                API-->>B: SSE response no_source + done
+            else ada dokumen
+                API->>L: generate grounded JSON
+                L-->>API: answer + references
+                API->>V: citation + contextual quality gate
+                alt lulus
+                    V-->>API: grounded_reflection
+                else gagal atau error
+                    V-->>API: sources_only
+                end
+                API-->>B: SSE response + done
+            end
+        end
+    end

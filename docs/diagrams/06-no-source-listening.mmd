@@ -1,0 +1,15 @@
+flowchart TD
+    EMPTY["Retrieval kosong / skor rendah"] --> LP["LISTENING_SYSTEM_PROMPT<br/>mode tanpa sumber"]
+    LP --> LLM["LLM generate JSON<br/>answer saja · references wajib []"]
+    LLM --> SAN["Pipeline paksa<br/>references=[] · evidence=[] · safety_note=None"]
+    SAN --> GATE{"assess_listening_response<br/>tanpa ayat/tafsir/surah<br/>ada empati + detail user + tepat 1 tanda tanya<br/>tanpa janji/diagnosis · max 45 kata"}
+    GATE -->|"lulus"| OK["mode no_source<br/>reason personalized_no_source"]
+    GATE -->|"gagal"| RETRY{"Retry tersisa?"}
+    RETRY -->|"ya"| FIX["build_listening_repair_query<br/>draf gagal + issues"]
+    FIX --> LLM
+    RETRY -->|"habis / provider error / timeout"| FB["no_context_response<br/>teks tetap tanpa sumber"]
+    OK --> NOTE{"HIGH_DISTRESS?"}
+    FB --> NOTE
+    NOTE -->|"ya"| ADD["Tambahkan safety_note dukungan manusia"]
+    NOTE -->|"tidak"| DONE["SSE mode no_source<br/>UI tanpa section ayat/tafsir"]
+    ADD --> DONE

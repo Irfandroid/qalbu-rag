@@ -1,0 +1,19 @@
+flowchart TD
+    DOCS["Dokumen terpilih<br/>maks 3 parent"] --> CTX["build_context<br/>SOURCE 1..N + PARENT_ID"]
+    HIST["Riwayat maks 4 item<br/>ditandai tidak tepercaya"] --> PROMPT["build_generation_query"]
+    CTX --> PROMPT
+    PROMPT --> LLM["LLM generate JSON<br/>answer + references + safety_note"]
+    LLM --> VAL["CitationValidator<br/>buang parent_id tak dikenal<br/>isi evidence dari row DB"]
+    VAL --> GATE{"assess_contextual_response<br/>empathy · grounding · tafsir · no promise<br/>no arabic · no quote · max 72 kata"}
+    GATE -->|"lulus"| OK["grounded_reflection"]
+    GATE -->|"issues hanya empati"| FIX1["Prepend prefix empati<br/>cek ulang gate"]
+    GATE -->|"issues hanya kutipan"| FIX2["Bersihkan tanda kutip<br/>cek ulang gate"]
+    GATE -->|"issue lain / tetap gagal"| RETRY{"Kesempatan retry?<br/>maks 2 attempt"}
+    FIX1 -->|"lulus"| OK
+    FIX2 -->|"lulus"| OK
+    FIX1 -->|"gagal"| RETRY
+    FIX2 -->|"gagal"| RETRY
+    RETRY -->|"ya"| PROMPT2["build_repair_query<br/>draf gagal + daftar issues"]
+    PROMPT2 --> LLM
+    RETRY -->|"habis"| FALLBACK["sources_only<br/>evidence dari DB tetap tampil"]
+    LLM -->|"error / timeout"| FALLBACK

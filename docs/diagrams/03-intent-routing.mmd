@@ -1,0 +1,11 @@
+flowchart TD
+    Q["Pesan user setelah safety aman"] --> THEMES["understand_query<br/>cocokkan tema themes.py<br/>dengan batas kata"]
+    Q --> EMOTERM["Cocokkan _EMOTIONAL_TERMS"]
+    THEMES --> SCORE["Skor 6 intent<br/>tema +2 · emosi +3 · quranic/islamic +4 per term<br/>practical/general/out_of_scope +2 · realtime +3"]
+    EMOTERM --> SCORE
+    SCORE --> TOP{"Skor tertinggi?"}
+    TOP -->|"0 semua"| GEN["general_information<br/>needs_clarification true"]
+    TOP -->|"> 0"| GROUND{"Primary intent di GROUNDED_INTENTS?"}
+    GROUND -->|"emotional / quranic / islamic"| OK["requires_quran true<br/>lanjut enrichment + retrieval"]
+    GROUND -->|"practical / general / out_of_scope"| LIMIT["requires_quran false<br/>scope_limit atau klarifikasi"]
+    OK --> ENRICH["enrich_query: tema + retrieval hints"]
