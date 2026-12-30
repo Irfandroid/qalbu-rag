@@ -29,7 +29,7 @@ insert into public.islamhouse_hadiths
   (id, language, hadith_id, title, hadeeth, explanation, grade, attribution,
    hints, categories, source_url, source, metadata,
    embedding, embedding_provider, embedding_model, embedding_fingerprint)
-values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::vector, $15, $16, $17)
 on conflict (language, hadith_id) do update set
   title = excluded.title,
   hadeeth = excluded.hadeeth,
