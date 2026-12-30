@@ -55,8 +55,18 @@ def no_context_response() -> QalbuResponse:
         answer=messages.NO_RELEVANT_CONTEXT,
         references=[],
         safety_note=None,
-        mode="sources_only",
+        mode="no_source",
         reason_code="no_relevant_context",
+    )
+
+
+def personalized_no_source_response(answer: str) -> QalbuResponse:
+    return QalbuResponse(
+        answer=answer.strip(),
+        references=[],
+        safety_note=None,
+        mode="no_source",
+        reason_code="personalized_no_source",
     )
 
 

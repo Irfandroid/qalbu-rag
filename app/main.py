@@ -22,7 +22,18 @@ from app.providers.llm.ollama import OllamaProvider
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 FRONTEND_DIR = PROJECT_ROOT / "frontend"
-NO_STORE_PATHS = frozenset({"/", "/index.html", "/api/v1/auth/me"})
+NO_STORE_PATHS = frozenset(
+    {
+        "/",
+        "/index.html",
+        "/chat",
+        "/ayat",
+        "/riwayat",
+        "/pengaturan",
+        "/masuk",
+        "/api/v1/auth/me",
+    }
+)
 MAX_REQUEST_BYTES = 16 * 1024
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; "
@@ -144,6 +155,31 @@ app.include_router(health_router)
 @app.get("/dataset", include_in_schema=False)
 async def dataset_page() -> FileResponse:
     return FileResponse(FRONTEND_DIR / "dataset.html")
+
+
+@app.get("/chat", include_in_schema=False)
+async def chat_page() -> FileResponse:
+    return FileResponse(FRONTEND_DIR / "chat.html")
+
+
+@app.get("/ayat", include_in_schema=False)
+async def ayat_page() -> FileResponse:
+    return FileResponse(FRONTEND_DIR / "ayat.html")
+
+
+@app.get("/riwayat", include_in_schema=False)
+async def riwayat_page() -> FileResponse:
+    return FileResponse(FRONTEND_DIR / "riwayat.html")
+
+
+@app.get("/pengaturan", include_in_schema=False)
+async def pengaturan_page() -> FileResponse:
+    return FileResponse(FRONTEND_DIR / "pengaturan.html")
+
+
+@app.get("/masuk", include_in_schema=False)
+async def masuk_page() -> FileResponse:
+    return FileResponse(FRONTEND_DIR / "masuk.html")
 
 
 @app.get("/dataset/verse/{surah}/{ayah}", include_in_schema=False)

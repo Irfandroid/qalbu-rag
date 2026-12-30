@@ -3,23 +3,179 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#173A31">
+  <meta name="theme-color" content="#183D32">
+  <meta name="google" content="notranslate">
   <title>Dataset Quran · Qalbu</title>
   <link rel="icon" href="/assets/logo-64.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/logo-180.png">
   <link rel="stylesheet" href="/assets/css/tokens.css">
+  <link rel="stylesheet" href="/assets/css/app.css">
   <link rel="stylesheet" href="/assets/css/dataset.css">
+  <script type="module" src="/assets/js/theme.js"></script>
 </head>
-<body>
+<body data-page="dataset">
   <a class="skip-link" href="#main-content">Lewati ke katalog</a>
-  <main class="shell" id="main-content" tabindex="-1">
-    <nav class="topbar" aria-label="Navigasi utama"><a class="brand" href="/"><img class="mark" src="/assets/logo-64.png" alt="" width="34" height="34">Qalbu</a><a class="back" href="/">Kembali ke ruang refleksi</a></nav>
-    <header class="hero"><p class="eyebrow">Inventaris sumber</p><h1>Ayat yang menjadi ruang kerja Qalbu.</h1><p>Daftar ini memuat referensi ayat yang tersedia di corpus aktif. Teks Arab, terjemahan, dan tafsir tetap diambil di server dari sumber Kemenag saat dipakai untuk retrieval.</p></header>
-    <section class="stats" id="stats" aria-label="Ringkasan dataset"><div class="stat"><strong>…</strong><span>Parent ayat</span></div><div class="stat"><strong>…</strong><span>Child chunk</span></div><div class="stat"><strong>…</strong><span>Subset refleksi</span></div></section>
-    <section class="catalog" aria-labelledby="catalog-title"><h2 id="catalog-title" class="sr-only">Daftar ayat</h2><div class="toolbar"><div class="field"><label for="search">Cari surah atau nomor ayat</label><input id="search" type="search" placeholder="Contoh: 39:53 atau Az-Zumar"></div><div class="field"><label for="category">Filter kategori</label><select id="category"><option value="">Semua kategori</option></select></div><p class="match-count" id="match-count" aria-live="polite">Memuat katalog…</p></div><p class="source-note" id="source-note"></p><div id="results" aria-live="polite"></div></section>
-    <section class="request-card" id="request-dataset" aria-labelledby="request-title"><p class="eyebrow">Permintaan manual</p><h2 id="request-title">Request tambah dataset</h2><p class="request-copy">Tulis ayat atau surat yang ingin ditambahkan, lalu jelaskan alasannya. Qalbu akan membuat teks request untuk kamu salin dan kirimkan.</p><form class="request-form" id="request-form"><div class="field"><label for="request-reference">Ayat atau surat</label><textarea id="request-reference" name="reference" maxlength="300" required placeholder="Contoh: 2:255, Al-Baqarah, atau QS. Yasin"></textarea><small class="field-hint">Bisa isi beberapa ayat atau surat.</small></div><div class="field"><label for="request-reason">Alasan atau topik</label><textarea id="request-reason" name="reason" maxlength="500" required placeholder="Contoh: Ayat tentang ketenangan hati"></textarea></div><button class="request-action" type="submit">Salin Request</button><p class="request-status" id="request-status" role="status" aria-live="polite"></p><textarea class="request-output" id="request-output" aria-label="Teks request dataset yang dapat disalin" readonly hidden></textarea></form></section>
-    <p class="foot">Sumber: Quran Kemenag API · LPMQ Kementerian Agama RI. Katalog ini hanya menampilkan metadata referensi; bukan salinan teks lengkap.</p>
-  </main>
+  <div class="app-shell" id="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Navigasi Qalbu">
+      <button class="sidebar-close" id="sidebar-close" type="button" aria-label="Tutup navigasi">
+        <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-close"></use></svg>
+        <span>Tutup</span>
+      </button>
+      <div class="sidebar-top">
+        <a class="brand" href="/" aria-label="Qalbu, beranda">
+          <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="/assets/icons.svg#i-leaf"></use></svg></span>
+          <span class="brand-copy">
+            <span class="brand-name">Qalbu</span>
+            <span class="brand-sub">Ruang Refleksi</span>
+          </span>
+        </a>
+        <a class="btn btn-primary btn-block" href="/chat?new=1">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-edit"></use></svg>
+          <span>Sesi Refleksi Baru</span>
+        </a>
+        <nav class="nav" aria-label="Navigasi utama">
+          <a class="nav-link" href="/">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-home"></use></svg>
+            <span>Beranda</span>
+          </a>
+          <a class="nav-link" href="/chat">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-forum"></use></svg>
+            <span>Sesi Refleksi</span>
+          </a>
+          <a class="nav-link" href="/ayat" aria-current="page">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-book"></use></svg>
+            <span>Ayat Hari Ini</span>
+          </a>
+          <a class="nav-link" href="/riwayat">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-history"></use></svg>
+            <span>Riwayat Refleksi</span>
+          </a>
+          <a class="nav-link" href="/pengaturan">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-settings"></use></svg>
+            <span>Pengaturan</span>
+          </a>
+        </nav>
+        <section class="sidebar-recent" aria-labelledby="recent-title">
+          <h2 class="sidebar-section-label" id="recent-title">Refleksi terakhir</h2>
+          <div id="history-list" class="history-list">
+            <p class="sidebar-empty">Belum ada refleksi tersimpan.</p>
+          </div>
+        </section>
+      </div>
+      <div class="sidebar-footer">
+        <div class="privacy-badge">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-lock"></use></svg>
+          <span>Riwayat lokal di browser</span>
+        </div>
+        <a class="account-link" href="/pengaturan" aria-label="Akun dan pengaturan">
+          <span class="account-avatar" data-account-initials>Q</span>
+          <span class="account-copy">
+            <span class="account-name" data-account-name>Tamu</span>
+            <span class="account-sub" data-account-status>Akun belum terhubung</span>
+          </span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="content-shell" id="main-content" tabindex="-1">
+      <header class="mobile-topbar">
+        <a class="brand" href="/" aria-label="Qalbu, beranda">
+          <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="/assets/icons.svg#i-leaf"></use></svg></span>
+          <span class="brand-name">Qalbu</span>
+        </a>
+        <div class="mobile-topbar-actions">
+          <span class="privacy-chip">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-lock"></use></svg>
+            <span>Riwayat lokal</span>
+          </span>
+          <button class="icon-btn" id="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Buka navigasi">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-menu"></use></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="main-inner dataset-inner">
+          <header class="page-header">
+            <p class="eyebrow">Inventaris sumber</p>
+            <h1 class="display">Ayat yang menjadi ruang kerja Qalbu</h1>
+            <p class="body-lg muted max-prose">Daftar ini memuat referensi ayat yang tersedia di corpus aktif. Teks Arab, terjemahan, dan tafsir diambil di server dari sumber aktif saat dipakai untuk retrieval.</p>
+          </header>
+
+          <section class="stats" id="stats" aria-label="Ringkasan dataset">
+            <div class="stat"><strong>…</strong><span>Parent ayat</span></div>
+            <div class="stat"><strong>…</strong><span>Child chunk</span></div>
+            <div class="stat"><strong>…</strong><span>Subset refleksi</span></div>
+          </section>
+
+          <section class="catalog" aria-labelledby="catalog-title">
+            <h2 id="catalog-title" class="sr-only">Daftar ayat</h2>
+            <div class="toolbar">
+              <div class="field">
+                <label for="search">Cari surah atau nomor ayat</label>
+                <input id="search" type="search" inputmode="search" autocomplete="off" placeholder="Contoh: 39:53 atau Az-Zumar">
+              </div>
+              <div class="field">
+                <label for="category">Filter kategori</label>
+                <select id="category"><option value="">Semua kategori</option></select>
+              </div>
+              <p class="match-count" id="match-count" aria-live="polite">Memuat katalog…</p>
+            </div>
+            <p class="source-note" id="source-note"></p>
+            <div id="results"></div>
+          </section>
+
+          <section class="request-card" id="request-dataset" aria-labelledby="request-title">
+            <p class="eyebrow">Permintaan manual</p>
+            <h2 id="request-title">Minta tambah ayat atau surat</h2>
+            <p class="request-copy">Tulis ayat atau surat yang ingin ditambahkan, lalu jelaskan alasannya. Qalbu akan membuat teks permintaan untuk kamu salin dan kirimkan.</p>
+            <form class="request-form" id="request-form">
+              <div class="field">
+                <label for="request-reference">Ayat atau surat</label>
+                <textarea id="request-reference" name="reference" maxlength="300" inputmode="text" autocapitalize="sentences" required placeholder="Contoh: 2:255, Al-Baqarah, atau QS. Yasin"></textarea>
+                <small class="field-hint">Bisa isi beberapa ayat atau surat.</small>
+              </div>
+              <div class="field">
+                <label for="request-reason">Alasan atau topik</label>
+                <textarea id="request-reason" name="reason" maxlength="500" inputmode="text" autocapitalize="sentences" required placeholder="Contoh: Ayat tentang ketenangan hati"></textarea>
+              </div>
+              <button class="request-action" type="submit">Salin Permintaan</button>
+              <p class="request-status" id="request-status" role="status" aria-live="polite"></p>
+              <label class="field-label" id="request-output-label" for="request-output" hidden>Teks permintaan</label>
+              <textarea class="request-output" id="request-output" aria-label="Teks permintaan dataset yang dapat disalin" readonly hidden></textarea>
+            </form>
+          </section>
+
+          <p class="foot body-sm muted text-center">Katalog ini menampilkan metadata referensi dari corpus aktif, bukan salinan teks lengkap.</p>
+        </div>
+      </main>
+
+      <nav class="mobile-bottom-nav" aria-label="Navigasi bawah">
+        <a class="mobile-nav-link" href="/">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-home"></use></svg>
+          <span>Beranda</span>
+        </a>
+        <a class="mobile-nav-link" href="/chat">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-forum"></use></svg>
+          <span>Refleksi</span>
+        </a>
+        <a class="mobile-nav-link" href="/ayat" aria-current="page">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-book"></use></svg>
+          <span>Ayat</span>
+        </a>
+        <a class="mobile-nav-link" href="/riwayat">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-history"></use></svg>
+          <span>Riwayat</span>
+        </a>
+      </nav>
+    </div>
+  </div>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
   <script type="module" src="/assets/js/dataset.js"></script>
+  <script type="module" src="/assets/js/recent-history.js"></script>
+  <script type="module" src="/assets/js/sidebar.js"></script>
+  <script type="module" src="/assets/js/auth.js"></script>
 </body>
 </html>

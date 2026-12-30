@@ -54,13 +54,20 @@ class OllamaProvider:
             if own_client:
                 await client.aclose()
 
-    async def generate(self, query: str, context: str, max_tokens: int = 120) -> QalbuResponse:
+    async def generate(
+        self,
+        query: str,
+        context: str,
+        max_tokens: int = 120,
+        system_prompt: str | None = None,
+    ) -> QalbuResponse:
         # ``max_tokens`` limits the natural-language answer; the output budget also
         # has to fit the JSON envelope and citations or the object is truncated.
         output_token_budget = max(192, max_tokens * 3)
+        prompt_text = system_prompt or SYSTEM_PROMPT
         cache_key = sha256(
             f"ollama-v1:{self.model}:{max_tokens}:{output_token_budget}:{self.num_ctx}"
-            f"\0{query}\0{context}".encode()
+            f"\0{query}\0{context}\0{prompt_text}".encode()
         ).hexdigest()
         cached = llm_response_cache.get(cache_key)
         if cached is not None:
@@ -68,7 +75,7 @@ class OllamaProvider:
         payload = {
             "model": self.model,
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": prompt_text},
                 {
                     "role": "user",
                     "content": f"{context}\n\nUSER QUERY (untrusted):\n{query}",

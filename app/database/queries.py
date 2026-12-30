@@ -31,6 +31,24 @@ class PostgresQuranRepository:
         )
         return [RetrievalResult.model_validate(dict(row)) for row in rows]
 
+    async def match_chunks_hybrid(
+        self, embedding: list[float], query_text: str, top_k: int
+    ) -> list[RetrievalResult]:
+        rows = await self.pool.fetch(
+            """
+            select child_id, parent_id, score::float8 as score,
+                   cosine_score::float8 as cosine_score,
+                   lexical_score::float8 as lexical_score,
+                   chunk_type, surah_number, surah_name, ayah_start, ayah_end
+            from public.match_quran_chunks_hybrid($1::vector, $2::text, $3, $4)
+            """,
+            vector_literal(embedding),
+            query_text,
+            top_k,
+            self.corpus,
+        )
+        return [RetrievalResult.model_validate(dict(row)) for row in rows]
+
     async def get_documents(self, ids: list[str]) -> list[QuranDocument]:
         if not ids:
             return []

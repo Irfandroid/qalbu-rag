@@ -25,8 +25,6 @@ services:
         value: https://opencode.ai/inference/go
       - key: OPENCODE_MODEL
         value: deepseek-v4.1-flash
-      - key: EMBEDDING_PROVIDER
-        value: opencode
       - key: OPENCODE_EMBEDDING_MODEL
         value: qwen3-embedding-8b
       - key: EMBEDDING_DIMENSIONS

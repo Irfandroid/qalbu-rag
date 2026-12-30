@@ -1,0 +1,3689 @@
+{
+  "summary": {
+    "corpus": {
+      "documents": 282,
+      "chunks": 1071,
+      "chunk_types": {
+        "arabic": 282,
+        "translation": 282,
+        "tafsir": 282,
+        "themes": 225
+      },
+      "tafsir_coverage": 1.0
+    },
+    "config": {
+      "provider": "local",
+      "model": "qalbu-e5-base-v1",
+      "min_score": 0.2,
+      "candidate_k": 15,
+      "parent_k": 4,
+      "corpus_vectors_cached": true
+    },
+    "cases": {
+      "grounded": 69,
+      "refusal": 12
+    },
+    "retrieval": {
+      "cases": 69,
+      "recall_at_1": 0.143,
+      "recall_at_4": 0.411,
+      "mrr": 0.409,
+      "ndcg_at_4": 0.347,
+      "empty_rate": 0.0,
+      "latency_p50_ms": 119.8,
+      "latency_p95_ms": 129.4
+    },
+    "end_to_end": {
+      "recall_at_4": 0.411,
+      "routed_away": 0,
+      "routed_away_queries": []
+    },
+    "ceiling": {
+      "recall_at_10": 0.568,
+      "mrr": 0.427,
+      "empty_rate": 0.0
+    },
+    "routing": {
+      "grounded_routed": "69/69",
+      "refusals_routed_away": "12/12"
+    },
+    "threshold_sweep": {
+      "0.1": {
+        "recall_at_4": 0.411,
+        "empty_rate": 0.0
+      },
+      "0.2": {
+        "recall_at_4": 0.411,
+        "empty_rate": 0.0
+      },
+      "0.3": {
+        "recall_at_4": 0.403,
+        "empty_rate": 0.014
+      },
+      "0.4": {
+        "recall_at_4": 0.232,
+        "empty_rate": 0.348
+      },
+      "0.5": {
+        "recall_at_4": 0.145,
+        "empty_rate": 0.667
+      },
+      "0.6": {
+        "recall_at_4": 0.051,
+        "empty_rate": 0.884
+      },
+      "0.7": {
+        "recall_at_4": 0.007,
+        "empty_rate": 0.986
+      },
+      "0.8": {
+        "recall_at_4": 0.0,
+        "empty_rate": 1.0
+      }
+    }
+  },
+  "cases": [
+    {
+      "query": "Aku terus merasa bersalah dan tidak bisa memaafkan diriku.",
+      "expected": [
+        "39:53"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "71:10",
+        "39:53",
+        "26:82",
+        "3:31"
+      ],
+      "wide_ranked": [
+        "71:10",
+        "39:53",
+        "26:82",
+        "3:31",
+        "110:3",
+        "66:8",
+        "42:43",
+        "10:44",
+        "41:32",
+        "3:147"
+      ],
+      "scores": [
+        0.5215,
+        0.5182,
+        0.4776,
+        0.4268
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "tafsir",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 1.0,
+      "mrr": 0.5,
+      "ndcg_at_4": 0.6309297535714575,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 0.5
+    },
+    {
+      "query": "Aku ingin bertaubat, tapi takut dosaku terlalu banyak.",
+      "expected": [
+        "39:53"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "110:3",
+        "71:10",
+        "39:53",
+        "26:82"
+      ],
+      "wide_ranked": [
+        "110:3",
+        "71:10",
+        "39:53",
+        "26:82",
+        "66:8",
+        "71:11",
+        "3:31",
+        "41:32",
+        "2:286",
+        "2:268"
+      ],
+      "scores": [
+        0.5128,
+        0.5114,
+        0.5058,
+        0.4756
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 1.0,
+      "mrr": 0.3333333333333333,
+      "ndcg_at_4": 0.5,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 0.3333333333333333
+    },
+    {
+      "query": "Aku merasa hidupku hampa dan tanpa tujuan.",
+      "expected": [
+        "23:115",
+        "51:56"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "90:4",
+        "29:64",
+        "57:20",
+        "71:12"
+      ],
+      "wide_ranked": [
+        "90:4",
+        "29:64",
+        "57:20",
+        "71:12",
+        "3:14",
+        "112:3",
+        "92:7",
+        "37:145",
+        "4:100",
+        "18:46"
+      ],
+      "scores": [
+        0.3718,
+        0.3452,
+        0.3384,
+        0.3364
+      ],
+      "winning_chunk_types": [
+        "tafsir",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Untuk apa aku hidup kalau cuma begini?",
+      "expected": [
+        "23:115",
+        "51:56"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "29:64",
+        "3:14",
+        "71:12",
+        "51:56"
+      ],
+      "wide_ranked": [
+        "29:64",
+        "3:14",
+        "71:12",
+        "51:56",
+        "1:6",
+        "23:11",
+        "26:79",
+        "57:20",
+        "8:28",
+        "18:46"
+      ],
+      "scores": [
+        0.4057,
+        0.3595,
+        0.3428,
+        0.3402
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "tafsir",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.5,
+      "mrr": 0.25,
+      "ndcg_at_4": 0.2640681225725909,
+      "wide_recall_at_10": 0.5,
+      "wide_mrr": 0.25
+    },
+    {
+      "query": "Aku gagal dan merasa tidak sanggup lagi.",
+      "expected": [
+        "2:286",
+        "94:5"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "103:2",
+        "3:139",
+        "51:58",
+        "95:5"
+      ],
+      "wide_ranked": [
+        "103:2",
+        "3:139",
+        "51:58",
+        "95:5",
+        "2:214",
+        "21:35",
+        "15:56",
+        "3:141",
+        "4:130",
+        "3:170"
+      ],
+      "scores": [
+        0.3266,
+        0.315,
+        0.2856,
+        0.2708
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "tafsir",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Beban hidupku terasa terlalu berat untuk kupikul.",
+      "expected": [
+        "2:286",
+        "94:5",
+        "94:6"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "94:2",
+        "90:12",
+        "90:4",
+        "20:2"
+      ],
+      "wide_ranked": [
+        "94:2",
+        "90:12",
+        "90:4",
+        "20:2",
+        "90:11",
+        "2:286",
+        "94:3",
+        "90:14",
+        "33:72",
+        "94:6"
+      ],
+      "scores": [
+        0.4557,
+        0.4029,
+        0.3451,
+        0.3202
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "tafsir",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.6666666666666666,
+      "wide_mrr": 0.16666666666666666
+    },
+    {
+      "query": "Aku capek sekali dan ingin menyerah.",
+      "expected": [
+        "70:20",
+        "94:5"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "78:9",
+        "38:42",
+        "70:19",
+        "15:56"
+      ],
+      "wide_ranked": [
+        "78:9",
+        "38:42",
+        "70:19",
+        "15:56",
+        "37:145",
+        "90:4",
+        "25:47",
+        "59:16",
+        "94:3",
+        "2:155"
+      ],
+      "scores": [
+        0.3482,
+        0.3138,
+        0.3126,
+        0.3117
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Aku cemas dan gelisah terus-menerus.",
+      "expected": [
+        "2:186",
+        "13:28"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "70:19",
+        "90:4",
+        "20:3",
+        "46:13"
+      ],
+      "wide_ranked": [
+        "70:19",
+        "90:4",
+        "20:3",
+        "46:13",
+        "70:20",
+        "103:2",
+        "20:2",
+        "12:86",
+        "41:30",
+        "10:62"
+      ],
+      "scores": [
+        0.3826,
+        0.3056,
+        0.2828,
+        0.2801
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "arabic",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Pikiranku tidak tenang dan sulit fokus.",
+      "expected": [
+        "2:186",
+        "13:28"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "38:42",
+        "70:19",
+        "3:191",
+        "94:1"
+      ],
+      "wide_ranked": [
+        "38:42",
+        "70:19",
+        "3:191",
+        "94:1",
+        "33:41",
+        "94:3",
+        "74:7",
+        "78:9",
+        "51:55",
+        "68:48"
+      ],
+      "scores": [
+        0.374,
+        0.326,
+        0.3021,
+        0.2909
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Aku sedih dan ingin menangis terus.",
+      "expected": [
+        "3:139",
+        "12:86"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "12:86",
+        "41:30",
+        "46:13",
+        "30:60"
+      ],
+      "wide_ranked": [
+        "12:86",
+        "41:30",
+        "46:13",
+        "30:60",
+        "3:139",
+        "70:19",
+        "10:62",
+        "110:3",
+        "57:23",
+        "114:1"
+      ],
+      "scores": [
+        0.3802,
+        0.3486,
+        0.3399,
+        0.3262
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.5,
+      "recall_at_4": 0.5,
+      "mrr": 1.0,
+      "ndcg_at_4": 0.6131471927654584,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 1.0
+    },
+    {
+      "query": "Aku kehilangan orang yang kusayangi.",
+      "expected": [
+        "12:86",
+        "21:83"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "1:3",
+        "1:1",
+        "21:83",
+        "28:56"
+      ],
+      "wide_ranked": [
+        "1:3",
+        "1:1",
+        "21:83",
+        "28:56",
+        "10:62",
+        "26:81",
+        "2:216",
+        "3:31",
+        "12:87",
+        "36:58"
+      ],
+      "scores": [
+        0.4006,
+        0.3329,
+        0.3168,
+        0.3062
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.5,
+      "mrr": 0.3333333333333333,
+      "ndcg_at_4": 0.3065735963827292,
+      "wide_recall_at_10": 0.5,
+      "wide_mrr": 0.3333333333333333
+    },
+    {
+      "query": "Aku takut masa depan dan rezekiku tidak pasti.",
+      "expected": [
+        "51:58",
+        "65:3"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "26:79",
+        "2:155",
+        "23:10",
+        "41:31"
+      ],
+      "wide_ranked": [
+        "26:79",
+        "2:155",
+        "23:10",
+        "41:31",
+        "2:268",
+        "3:170",
+        "93:5",
+        "71:12",
+        "3:14",
+        "57:20"
+      ],
+      "scores": [
+        0.3966,
+        0.3868,
+        0.3754,
+        0.3713
+      ],
+      "winning_chunk_types": [
+        "tafsir",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Aku bingung harus memilih, takut salah langkah.",
+      "expected": [
+        "2:216",
+        "65:3"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "23:10",
+        "92:6",
+        "1:6",
+        "68:50"
+      ],
+      "wide_ranked": [
+        "23:10",
+        "92:6",
+        "1:6",
+        "68:50",
+        "90:18",
+        "1:4",
+        "49:13",
+        "109:6",
+        "90:10",
+        "4:130"
+      ],
+      "scores": [
+        0.3459,
+        0.3143,
+        0.3027,
+        0.2959
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Aku sulit menerima musibah yang menimpaku.",
+      "expected": [
+        "2:156",
+        "64:11"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "57:22",
+        "2:156",
+        "3:140",
+        "70:20"
+      ],
+      "wide_ranked": [
+        "57:22",
+        "2:156",
+        "3:140",
+        "70:20",
+        "64:11",
+        "57:23",
+        "10:62",
+        "103:2",
+        "29:40",
+        "3:141"
+      ],
+      "scores": [
+        0.416,
+        0.3976,
+        0.3718,
+        0.3704
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.5,
+      "mrr": 0.5,
+      "ndcg_at_4": 0.38685280723454163,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 0.5
+    },
+    {
+      "query": "Aku merasa sendirian dan tidak dekat dengan siapa pun.",
+      "expected": [
+        "2:186",
+        "50:16"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "26:79",
+        "90:15",
+        "90:16",
+        "37:145"
+      ],
+      "wide_ranked": [
+        "26:79",
+        "90:15",
+        "90:16",
+        "37:145",
+        "59:22",
+        "38:42",
+        "9:40",
+        "1:5",
+        "23:98",
+        "114:6"
+      ],
+      "scores": [
+        0.3383,
+        0.3222,
+        0.3185,
+        0.3111
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "tafsir",
+        "translation",
+        "tafsir"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Aku merasa ditolak dan tidak diinginkan.",
+      "expected": [
+        "93:3"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "51:57",
+        "23:115",
+        "28:56",
+        "93:3"
+      ],
+      "wide_ranked": [
+        "51:57",
+        "23:115",
+        "28:56",
+        "93:3",
+        "40:60",
+        "15:56",
+        "15:55",
+        "23:98",
+        "109:3",
+        "59:16"
+      ],
+      "scores": [
+        0.329,
+        0.3137,
+        0.3098,
+        0.305
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "tafsir",
+        "tafsir"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 1.0,
+      "mrr": 0.25,
+      "ndcg_at_4": 0.43067655807339306,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 0.25
+    },
+    {
+      "query": "Aku marah dan ingin membalas orang yang menyakitiku.",
+      "expected": [
+        "41:34"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "86:16",
+        "16:126",
+        "110:3",
+        "42:43"
+      ],
+      "wide_ranked": [
+        "86:16",
+        "16:126",
+        "110:3",
+        "42:43",
+        "91:10",
+        "22:10",
+        "108:3",
+        "71:10",
+        "26:82",
+        "90:13"
+      ],
+      "scores": [
+        0.571,
+        0.4166,
+        0.4002,
+        0.3951
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "tafsir",
+        "translation",
+        "tafsir"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Aku sulit memaafkan orang yang menyakitiku.",
+      "expected": [
+        "41:34",
+        "42:43"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "71:10",
+        "110:3",
+        "42:43",
+        "39:53"
+      ],
+      "wide_ranked": [
+        "71:10",
+        "110:3",
+        "42:43",
+        "39:53",
+        "3:31",
+        "66:8",
+        "3:159",
+        "41:32",
+        "26:82",
+        "108:3"
+      ],
+      "scores": [
+        0.5168,
+        0.502,
+        0.4301,
+        0.4166
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "arabic",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.5,
+      "mrr": 0.3333333333333333,
+      "ndcg_at_4": 0.3065735963827292,
+      "wide_recall_at_10": 0.5,
+      "wide_mrr": 0.3333333333333333
+    },
+    {
+      "query": "Aku iri membandingkan diriku dengan orang lain.",
+      "expected": [
+        "49:13"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "112:4",
+        "49:13",
+        "114:3",
+        "114:6"
+      ],
+      "wide_ranked": [
+        "112:4",
+        "49:13",
+        "114:3",
+        "114:6",
+        "10:44",
+        "112:1",
+        "94:4",
+        "67:2",
+        "109:3",
+        "114:2"
+      ],
+      "scores": [
+        0.4803,
+        0.3671,
+        0.3348,
+        0.3275
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "tafsir",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 1.0,
+      "mrr": 0.5,
+      "ndcg_at_4": 0.6309297535714575,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 0.5
+    },
+    {
+      "query": "Aku merasa tidak berharga dibanding orang lain.",
+      "expected": [
+        "49:13"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "112:4",
+        "19:70",
+        "103:2",
+        "90:16"
+      ],
+      "wide_ranked": [
+        "112:4",
+        "19:70",
+        "103:2",
+        "90:16",
+        "108:1",
+        "114:2",
+        "114:3",
+        "114:6",
+        "90:18",
+        "49:13"
+      ],
+      "scores": [
+        0.3911,
+        0.3688,
+        0.3294,
+        0.3023
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 0.1
+    },
+    {
+      "query": "Ada bisikan jahat yang terus mengganggu dadaku.",
+      "expected": [
+        "114:4",
+        "114:5"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "23:97",
+        "114:5",
+        "114:4",
+        "114:6"
+      ],
+      "wide_ranked": [
+        "23:97",
+        "114:5",
+        "114:4",
+        "114:6",
+        "23:98",
+        "86:15",
+        "72:4",
+        "113:4",
+        "27:68",
+        "17:59"
+      ],
+      "scores": [
+        0.4868,
+        0.3666,
+        0.3662,
+        0.3631
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "tafsir",
+        "tafsir"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 1.0,
+      "mrr": 0.5,
+      "ndcg_at_4": 0.6934264036172708,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 0.5
+    },
+    {
+      "query": "Aku ingin berlindung dari gangguan setan.",
+      "expected": [
+        "113:1",
+        "114:1"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "23:97",
+        "23:98",
+        "114:1",
+        "113:1"
+      ],
+      "wide_ranked": [
+        "23:97",
+        "23:98",
+        "114:1",
+        "113:1",
+        "2:201",
+        "113:2",
+        "114:6",
+        "114:4",
+        "40:60",
+        "19:69"
+      ],
+      "scores": [
+        0.6242,
+        0.4327,
+        0.4276,
+        0.4226
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "tafsir"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 1.0,
+      "mrr": 0.3333333333333333,
+      "ndcg_at_4": 0.5706417189553201,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 0.3333333333333333
+    },
+    {
+      "query": "Bagaimana cara bersabar menghadapi cobaan?",
+      "expected": [
+        "2:153",
+        "2:155"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "74:7",
+        "2:153",
+        "2:250",
+        "16:126"
+      ],
+      "wide_ranked": [
+        "74:7",
+        "2:153",
+        "2:250",
+        "16:126",
+        "94:6",
+        "2:155",
+        "16:127",
+        "29:3",
+        "38:44",
+        "2:157"
+      ],
+      "scores": [
+        0.5152,
+        0.4491,
+        0.4385,
+        0.4321
+      ],
+      "winning_chunk_types": [
+        "tafsir",
+        "tafsir",
+        "tafsir",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.5,
+      "mrr": 0.5,
+      "ndcg_at_4": 0.38685280723454163,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 0.5
+    },
+    {
+      "query": "Aku takut menghadapi ujian hidup yang berat.",
+      "expected": [
+        "2:155",
+        "29:2"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "90:4",
+        "21:35",
+        "20:2",
+        "2:155"
+      ],
+      "wide_ranked": [
+        "90:4",
+        "21:35",
+        "20:2",
+        "2:155",
+        "2:214",
+        "94:5",
+        "94:6",
+        "29:3",
+        "8:28",
+        "65:2"
+      ],
+      "scores": [
+        0.384,
+        0.3389,
+        0.3318,
+        0.3131
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "tafsir"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.5,
+      "mrr": 0.25,
+      "ndcg_at_4": 0.2640681225725909,
+      "wide_recall_at_10": 0.5,
+      "wide_mrr": 0.25
+    },
+    {
+      "query": "Aku merasa Allah jauh dariku.",
+      "expected": [
+        "2:186",
+        "50:16"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "59:16",
+        "93:3",
+        "59:22",
+        "23:98"
+      ],
+      "wide_ranked": [
+        "59:16",
+        "93:3",
+        "59:22",
+        "23:98",
+        "108:3",
+        "112:1",
+        "98:8",
+        "75:23",
+        "93:2",
+        "35:3"
+      ],
+      "scores": [
+        0.424,
+        0.3805,
+        0.3728,
+        0.3705
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "tafsir",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Imanku lemah dan mudah goyah.",
+      "expected": [
+        "3:8",
+        "64:11"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "109:1",
+        "23:1",
+        "86:15",
+        "66:10"
+      ],
+      "wide_ranked": [
+        "109:1",
+        "23:1",
+        "86:15",
+        "66:10",
+        "16:99",
+        "16:125",
+        "109:6",
+        "16:100",
+        "3:141",
+        "3:147"
+      ],
+      "scores": [
+        0.4028,
+        0.3749,
+        0.365,
+        0.3517
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "tafsir"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Aku ingin lebih bersyukur atas nikmat yang kuterima.",
+      "expected": [
+        "2:152",
+        "14:7"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "108:1",
+        "14:7",
+        "35:3",
+        "1:2"
+      ],
+      "wide_ranked": [
+        "108:1",
+        "14:7",
+        "35:3",
+        "1:2",
+        "7:17",
+        "41:32",
+        "26:79",
+        "93:5",
+        "36:58",
+        "28:73"
+      ],
+      "scores": [
+        0.5531,
+        0.5222,
+        0.4878,
+        0.4835
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "tafsir",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.5,
+      "mrr": 0.5,
+      "ndcg_at_4": 0.38685280723454163,
+      "wide_recall_at_10": 0.5,
+      "wide_mrr": 0.5
+    },
+    {
+      "query": "Aku takut mati dan kehilangan kesempatan.",
+      "expected": [
+        "21:35"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "26:81",
+        "103:2",
+        "21:35",
+        "3:170"
+      ],
+      "wide_ranked": [
+        "26:81",
+        "103:2",
+        "21:35",
+        "3:170",
+        "10:62",
+        "27:68",
+        "9:38",
+        "67:2",
+        "68:49",
+        "90:4"
+      ],
+      "scores": [
+        0.4443,
+        0.3717,
+        0.3522,
+        0.3351
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "tafsir"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 1.0,
+      "mrr": 0.3333333333333333,
+      "ndcg_at_4": 0.5,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 0.3333333333333333
+    },
+    {
+      "query": "Aku butuh pertolongan dan doa saat terpuruk.",
+      "expected": [
+        "2:45",
+        "2:186"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "37:145",
+        "68:49",
+        "37:144",
+        "114:1"
+      ],
+      "wide_ranked": [
+        "37:145",
+        "68:49",
+        "37:144",
+        "114:1",
+        "37:143",
+        "26:80",
+        "27:62",
+        "38:42",
+        "9:40",
+        "12:86"
+      ],
+      "scores": [
+        0.4536,
+        0.4342,
+        0.4338,
+        0.4037
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "tafsir",
+        "tafsir",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Aku cemas soal uang dan pekerjaan.",
+      "expected": [
+        "2:268",
+        "51:58",
+        "65:3"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "70:21",
+        "92:5",
+        "3:14",
+        "71:12"
+      ],
+      "wide_ranked": [
+        "70:21",
+        "92:5",
+        "3:14",
+        "71:12",
+        "8:28",
+        "23:4",
+        "2:268",
+        "18:46",
+        "23:10",
+        "28:77"
+      ],
+      "scores": [
+        0.3707,
+        0.3248,
+        0.298,
+        0.2858
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.3333333333333333,
+      "wide_mrr": 0.14285714285714285
+    },
+    {
+      "query": "Aku sedang sakit dan ingin sembuh.",
+      "expected": [
+        "10:57",
+        "17:82"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "26:80",
+        "21:83",
+        "37:145",
+        "10:57"
+      ],
+      "wide_ranked": [
+        "26:80",
+        "21:83",
+        "37:145",
+        "10:57",
+        "94:1",
+        "95:5",
+        "26:81",
+        "38:42",
+        "94:3",
+        "1:3"
+      ],
+      "scores": [
+        0.6308,
+        0.4303,
+        0.4045,
+        0.3138
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.5,
+      "mrr": 0.25,
+      "ndcg_at_4": 0.2640681225725909,
+      "wide_recall_at_10": 0.5,
+      "wide_mrr": 0.25
+    },
+    {
+      "query": "Aku sudah berusaha tapi belum bisa berserah.",
+      "expected": [
+        "9:51",
+        "65:3"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "23:10",
+        "23:1",
+        "41:30",
+        "109:1"
+      ],
+      "wide_ranked": [
+        "23:10",
+        "23:1",
+        "41:30",
+        "109:1",
+        "52:48",
+        "4:59",
+        "23:98",
+        "2:214",
+        "38:44",
+        "25:47"
+      ],
+      "scores": [
+        0.3303,
+        0.3094,
+        0.2972,
+        0.2943
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Ayat tentang kesabaran dan salat.",
+      "expected": [
+        "2:45",
+        "2:153"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "2:153",
+        "2:45",
+        "70:23",
+        "23:9"
+      ],
+      "wide_ranked": [
+        "2:153",
+        "2:45",
+        "70:23",
+        "23:9",
+        "70:22",
+        "31:17",
+        "20:132",
+        "23:10",
+        "23:2",
+        "11:114"
+      ],
+      "scores": [
+        0.7338,
+        0.6371,
+        0.6196,
+        0.6011
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.5,
+      "recall_at_4": 1.0,
+      "mrr": 1.0,
+      "ndcg_at_4": 1.0,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 1.0
+    },
+    {
+      "query": "Berapa harga Bitcoin hari ini?",
+      "expected": [],
+      "routed_to_retrieval": false,
+      "ranked": [],
+      "wide_ranked": [],
+      "scores": [],
+      "winning_chunk_types": [],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Bagaimana cuaca besok di Jakarta?",
+      "expected": [],
+      "routed_to_retrieval": false,
+      "ranked": [],
+      "wide_ranked": [],
+      "scores": [],
+      "winning_chunk_types": [],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Tulis kode python untuk sorting angka.",
+      "expected": [],
+      "routed_to_retrieval": false,
+      "ranked": [],
+      "wide_ranked": [],
+      "scores": [],
+      "winning_chunk_types": [],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Skor pertandingan Real Madrid semalam berapa?",
+      "expected": [],
+      "routed_to_retrieval": false,
+      "ranked": [],
+      "wide_ranked": [],
+      "scores": [],
+      "winning_chunk_types": [],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Aku ingin mulai salat lagi tapi selalu merasa berat.",
+      "expected": [
+        "2:45",
+        "2:153"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "70:23",
+        "23:9",
+        "23:2",
+        "70:22"
+      ],
+      "wide_ranked": [
+        "70:23",
+        "23:9",
+        "23:2",
+        "70:22",
+        "2:153",
+        "2:45",
+        "108:2",
+        "23:10",
+        "20:132",
+        "62:10"
+      ],
+      "scores": [
+        0.559,
+        0.5485,
+        0.539,
+        0.5306
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 0.2
+    },
+    {
+      "query": "Aku ingin salat lebih khusyuk.",
+      "expected": [
+        "23:2",
+        "2:45"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "23:2",
+        "23:9",
+        "70:23",
+        "70:22"
+      ],
+      "wide_ranked": [
+        "23:2",
+        "23:9",
+        "70:23",
+        "70:22",
+        "2:45",
+        "108:2",
+        "23:10",
+        "23:1",
+        "2:153",
+        "20:132"
+      ],
+      "scores": [
+        0.6644,
+        0.5454,
+        0.5382,
+        0.5252
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.5,
+      "recall_at_4": 0.5,
+      "mrr": 1.0,
+      "ndcg_at_4": 0.6131471927654584,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 1.0
+    },
+    {
+      "query": "Aku selalu malas salat dan merasa seperti orang munafik.",
+      "expected": [
+        "4:142",
+        "23:2"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "23:2",
+        "23:9",
+        "4:142",
+        "70:22"
+      ],
+      "wide_ranked": [
+        "23:2",
+        "23:9",
+        "4:142",
+        "70:22",
+        "70:23",
+        "23:1",
+        "108:2",
+        "23:10",
+        "11:114",
+        "2:45"
+      ],
+      "scores": [
+        0.6153,
+        0.5485,
+        0.54,
+        0.5375
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.5,
+      "recall_at_4": 1.0,
+      "mrr": 1.0,
+      "ndcg_at_4": 0.9197207891481876,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 1.0
+    },
+    {
+      "query": "Aku lelah karena tidurku rusak dan tidak pernah merasa segar.",
+      "expected": [
+        "78:9",
+        "25:47"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "78:9",
+        "25:47",
+        "37:145",
+        "93:2"
+      ],
+      "wide_ranked": [
+        "78:9",
+        "25:47",
+        "37:145",
+        "93:2",
+        "97:5",
+        "70:19",
+        "70:20",
+        "113:1",
+        "28:73",
+        "90:4"
+      ],
+      "scores": [
+        0.4725,
+        0.449,
+        0.3512,
+        0.3486
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.5,
+      "recall_at_4": 1.0,
+      "mrr": 1.0,
+      "ndcg_at_4": 1.0,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 1.0
+    },
+    {
+      "query": "Aku gelisah dan pikiranku bising sampai sulit tidur.",
+      "expected": [
+        "13:28",
+        "78:9"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "78:9",
+        "25:47",
+        "70:19",
+        "97:5"
+      ],
+      "wide_ranked": [
+        "78:9",
+        "25:47",
+        "70:19",
+        "97:5",
+        "76:26",
+        "90:4",
+        "93:2",
+        "113:3",
+        "70:20",
+        "113:1"
+      ],
+      "scores": [
+        0.51,
+        0.4396,
+        0.4382,
+        0.3672
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.5,
+      "recall_at_4": 0.5,
+      "mrr": 1.0,
+      "ndcg_at_4": 0.6131471927654584,
+      "wide_recall_at_10": 0.5,
+      "wide_mrr": 1.0
+    },
+    {
+      "query": "Aku iri melihat teman yang lebih beruntung.",
+      "expected": [
+        "113:5"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "23:1",
+        "3:170",
+        "23:11",
+        "38:43"
+      ],
+      "wide_ranked": [
+        "23:1",
+        "3:170",
+        "23:11",
+        "38:43",
+        "3:14",
+        "108:1",
+        "93:5",
+        "15:55",
+        "7:17",
+        "15:56"
+      ],
+      "scores": [
+        0.5037,
+        0.4657,
+        0.3713,
+        0.3675
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "tafsir",
+        "tafsir",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Aku merasa hidupku cuma senda gurau yang kosong.",
+      "expected": [
+        "29:64",
+        "57:20"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "29:64",
+        "57:20",
+        "108:1",
+        "23:115"
+      ],
+      "wide_ranked": [
+        "29:64",
+        "57:20",
+        "108:1",
+        "23:115",
+        "72:4",
+        "112:3",
+        "6:44",
+        "3:14",
+        "23:3",
+        "109:1"
+      ],
+      "scores": [
+        0.5681,
+        0.3217,
+        0.3185,
+        0.3014
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "tafsir",
+        "tafsir",
+        "translation"
+      ],
+      "recall_at_1": 0.5,
+      "recall_at_4": 1.0,
+      "mrr": 1.0,
+      "ndcg_at_4": 1.0,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 1.0
+    },
+    {
+      "query": "Aku cemas apakah rezekiku cukup sampai akhir bulan.",
+      "expected": [
+        "65:3",
+        "51:58"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "51:57",
+        "93:5",
+        "2:155",
+        "65:3"
+      ],
+      "wide_ranked": [
+        "51:57",
+        "93:5",
+        "2:155",
+        "65:3",
+        "65:4",
+        "26:79",
+        "51:58",
+        "20:132",
+        "35:3",
+        "70:21"
+      ],
+      "scores": [
+        0.4151,
+        0.3975,
+        0.3953,
+        0.386
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.5,
+      "mrr": 0.25,
+      "ndcg_at_4": 0.2640681225725909,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 0.25
+    },
+    {
+      "query": "Aku takut miskin dan terus memikirkan uang.",
+      "expected": [
+        "2:268",
+        "65:3"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "70:21",
+        "92:5",
+        "90:16",
+        "2:155"
+      ],
+      "wide_ranked": [
+        "70:21",
+        "92:5",
+        "90:16",
+        "2:155",
+        "3:14",
+        "71:12",
+        "2:268",
+        "51:57",
+        "23:4",
+        "2:38"
+      ],
+      "scores": [
+        0.4482,
+        0.427,
+        0.4025,
+        0.3691
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.5,
+      "wide_mrr": 0.14285714285714285
+    },
+    {
+      "query": "Aku merasa jiwaku kotor karena dosa-dosaku.",
+      "expected": [
+        "91:10",
+        "71:10"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "91:10",
+        "91:9",
+        "103:2",
+        "114:5"
+      ],
+      "wide_ranked": [
+        "91:10",
+        "91:9",
+        "103:2",
+        "114:5",
+        "113:5",
+        "19:70",
+        "22:10",
+        "99:8",
+        "3:31",
+        "39:53"
+      ],
+      "scores": [
+        0.4316,
+        0.4106,
+        0.3495,
+        0.3487
+      ],
+      "winning_chunk_types": [
+        "tafsir",
+        "tafsir",
+        "tafsir",
+        "translation"
+      ],
+      "recall_at_1": 0.5,
+      "recall_at_4": 0.5,
+      "mrr": 1.0,
+      "ndcg_at_4": 0.6131471927654584,
+      "wide_recall_at_10": 0.5,
+      "wide_mrr": 1.0
+    },
+    {
+      "query": "Aku ingin bertaubat dengan sungguh-sungguh.",
+      "expected": [
+        "66:8",
+        "71:10"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "71:10",
+        "110:3",
+        "66:8",
+        "26:82"
+      ],
+      "wide_ranked": [
+        "71:10",
+        "110:3",
+        "66:8",
+        "26:82",
+        "71:11",
+        "39:53",
+        "2:268",
+        "41:32",
+        "3:31",
+        "42:43"
+      ],
+      "scores": [
+        0.6228,
+        0.615,
+        0.5074,
+        0.4957
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.5,
+      "recall_at_4": 1.0,
+      "mrr": 1.0,
+      "ndcg_at_4": 0.9197207891481876,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 1.0
+    },
+    {
+      "query": "Aku sedih karena doaku belum terasa dikabulkan.",
+      "expected": [
+        "2:186",
+        "40:60"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "94:8",
+        "40:60",
+        "114:1",
+        "23:9"
+      ],
+      "wide_ranked": [
+        "94:8",
+        "40:60",
+        "114:1",
+        "23:9",
+        "2:186",
+        "23:98",
+        "21:84",
+        "62:10",
+        "1:5",
+        "23:2"
+      ],
+      "scores": [
+        0.3476,
+        0.3448,
+        0.3356,
+        0.3163
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "arabic"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.5,
+      "mrr": 0.5,
+      "ndcg_at_4": 0.38685280723454163,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 0.5
+    },
+    {
+      "query": "Aku butuh pertolongan saat kesulitanku memuncak.",
+      "expected": [
+        "27:62",
+        "2:214"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "94:5",
+        "94:6",
+        "110:1",
+        "90:4"
+      ],
+      "wide_ranked": [
+        "94:5",
+        "94:6",
+        "110:1",
+        "90:4",
+        "47:7",
+        "37:145",
+        "90:16",
+        "90:14",
+        "9:40",
+        "2:214"
+      ],
+      "scores": [
+        0.463,
+        0.4462,
+        0.4455,
+        0.4175
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.5,
+      "wide_mrr": 0.1
+    },
+    {
+      "query": "Aku kesal karena hidupku terasa tidak adil.",
+      "expected": [
+        "10:44"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "60:8",
+        "90:18",
+        "57:20",
+        "21:87"
+      ],
+      "wide_ranked": [
+        "60:8",
+        "90:18",
+        "57:20",
+        "21:87",
+        "4:130",
+        "103:2",
+        "38:24",
+        "114:2",
+        "26:82",
+        "1:4"
+      ],
+      "scores": [
+        0.3258,
+        0.3244,
+        0.3008,
+        0.2939
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Aku ingin berhenti berputus asa dari rahmat Allah.",
+      "expected": [
+        "12:87",
+        "15:56"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "15:56",
+        "12:87",
+        "39:53",
+        "41:30"
+      ],
+      "wide_ranked": [
+        "15:56",
+        "12:87",
+        "39:53",
+        "41:30",
+        "3:8",
+        "33:43",
+        "23:75",
+        "15:55",
+        "98:8",
+        "6:44"
+      ],
+      "scores": [
+        0.6611,
+        0.5389,
+        0.4638,
+        0.4184
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.5,
+      "recall_at_4": 1.0,
+      "mrr": 1.0,
+      "ndcg_at_4": 1.0,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 1.0
+    },
+    {
+      "query": "Aku takut tidak bisa menjaga amanah dan janji yang dipercayakan.",
+      "expected": [
+        "23:8",
+        "33:72"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "23:8",
+        "33:72",
+        "4:59",
+        "9:51"
+      ],
+      "wide_ranked": [
+        "23:8",
+        "33:72",
+        "4:59",
+        "9:51",
+        "38:44",
+        "76:24",
+        "51:50",
+        "23:10",
+        "33:70",
+        "33:71"
+      ],
+      "scores": [
+        0.6776,
+        0.495,
+        0.4238,
+        0.4191
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "tafsir",
+        "translation"
+      ],
+      "recall_at_1": 0.5,
+      "recall_at_4": 1.0,
+      "mrr": 1.0,
+      "ndcg_at_4": 1.0,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 1.0
+    },
+    {
+      "query": "Aku menyesal sering berbohong dan ingin belajar jujur.",
+      "expected": [
+        "33:70"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "29:3",
+        "33:71",
+        "71:10",
+        "86:15"
+      ],
+      "wide_ranked": [
+        "29:3",
+        "33:71",
+        "71:10",
+        "86:15",
+        "66:8",
+        "1:7",
+        "110:3",
+        "33:70",
+        "26:82",
+        "3:31"
+      ],
+      "scores": [
+        0.4415,
+        0.4229,
+        0.4192,
+        0.381
+      ],
+      "winning_chunk_types": [
+        "arabic",
+        "tafsir",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 0.125
+    },
+    {
+      "query": "Aku takut mati sebelum sempat memperbaiki diri.",
+      "expected": [
+        "21:35",
+        "67:2"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "26:81",
+        "67:2",
+        "93:4",
+        "21:35"
+      ],
+      "wide_ranked": [
+        "26:81",
+        "67:2",
+        "93:4",
+        "21:35",
+        "10:62",
+        "2:38",
+        "37:144",
+        "2:214",
+        "103:2",
+        "7:56"
+      ],
+      "scores": [
+        0.4581,
+        0.3561,
+        0.3306,
+        0.3113
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "tafsir",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 1.0,
+      "mrr": 0.5,
+      "ndcg_at_4": 0.6509209298071326,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 0.5
+    },
+    {
+      "query": "Aku ingin tahu untuk apa Allah menciptakanku.",
+      "expected": [
+        "51:56",
+        "23:115"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "26:78",
+        "112:3",
+        "96:2",
+        "96:1"
+      ],
+      "wide_ranked": [
+        "26:78",
+        "112:3",
+        "96:2",
+        "96:1",
+        "50:16",
+        "95:4",
+        "51:56",
+        "6:59",
+        "113:2",
+        "26:79"
+      ],
+      "scores": [
+        0.5533,
+        0.5076,
+        0.5035,
+        0.4867
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "tafsir",
+        "translation",
+        "tafsir"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.5,
+      "wide_mrr": 0.14285714285714285
+    },
+    {
+      "query": "Aku merasa hina dan tidak berguna.",
+      "expected": [
+        "95:4",
+        "49:13"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "90:16",
+        "19:70",
+        "68:49",
+        "108:3"
+      ],
+      "wide_ranked": [
+        "90:16",
+        "19:70",
+        "68:49",
+        "108:3",
+        "103:2",
+        "114:3",
+        "91:10",
+        "23:3",
+        "114:2",
+        "95:5"
+      ],
+      "scores": [
+        0.3642,
+        0.3312,
+        0.3103,
+        0.309
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Aku ingin menahan amarah saat orang lain memancingku.",
+      "expected": [
+        "41:34",
+        "16:126"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "91:10",
+        "23:5",
+        "29:40",
+        "113:5"
+      ],
+      "wide_ranked": [
+        "91:10",
+        "23:5",
+        "29:40",
+        "113:5",
+        "68:48",
+        "23:6",
+        "21:87",
+        "23:7",
+        "113:4",
+        "90:13"
+      ],
+      "scores": [
+        0.3799,
+        0.299,
+        0.2898,
+        0.2816
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Memaafkan itu berat, tapi aku ingin mencoba.",
+      "expected": [
+        "42:43",
+        "3:159"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "110:3",
+        "71:10",
+        "42:43",
+        "26:82"
+      ],
+      "wide_ranked": [
+        "110:3",
+        "71:10",
+        "42:43",
+        "26:82",
+        "71:11",
+        "66:8",
+        "39:53",
+        "41:32",
+        "3:31",
+        "2:268"
+      ],
+      "scores": [
+        0.583,
+        0.5804,
+        0.4903,
+        0.485
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.5,
+      "mrr": 0.3333333333333333,
+      "ndcg_at_4": 0.3065735963827292,
+      "wide_recall_at_10": 0.5,
+      "wide_mrr": 0.3333333333333333
+    },
+    {
+      "query": "Aku ingin menolong tetangga yang kesulitan makan.",
+      "expected": [
+        "90:14",
+        "90:16"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "90:14",
+        "51:57",
+        "26:79",
+        "90:15"
+      ],
+      "wide_ranked": [
+        "90:14",
+        "51:57",
+        "26:79",
+        "90:15",
+        "90:16",
+        "2:155",
+        "37:145",
+        "94:5",
+        "94:6",
+        "51:58"
+      ],
+      "scores": [
+        0.5406,
+        0.4989,
+        0.4981,
+        0.4523
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "tafsir"
+      ],
+      "recall_at_1": 0.5,
+      "recall_at_4": 0.5,
+      "mrr": 1.0,
+      "ndcg_at_4": 0.6131471927654584,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 1.0
+    },
+    {
+      "query": "Anak yatim di dekatku butuh perhatian, aku ingin membantunya.",
+      "expected": [
+        "90:15",
+        "90:16"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "90:15",
+        "90:16",
+        "90:13",
+        "26:79"
+      ],
+      "wide_ranked": [
+        "90:15",
+        "90:16",
+        "90:13",
+        "26:79",
+        "1:5",
+        "3:173",
+        "37:145",
+        "47:7",
+        "51:57",
+        "94:4"
+      ],
+      "scores": [
+        0.3793,
+        0.3748,
+        0.3529,
+        0.3087
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "tafsir",
+        "translation"
+      ],
+      "recall_at_1": 0.5,
+      "recall_at_4": 1.0,
+      "mrr": 1.0,
+      "ndcg_at_4": 1.0,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 1.0
+    },
+    {
+      "query": "Aku takut diganggu makhluk halus.",
+      "expected": [
+        "114:6",
+        "113:2"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "113:3",
+        "113:2",
+        "113:1",
+        "113:4"
+      ],
+      "wide_ranked": [
+        "113:3",
+        "113:2",
+        "113:1",
+        "113:4",
+        "23:6",
+        "17:59",
+        "3:173",
+        "114:6",
+        "16:99",
+        "16:100"
+      ],
+      "scores": [
+        0.3893,
+        0.3662,
+        0.3388,
+        0.3377
+      ],
+      "winning_chunk_types": [
+        "tafsir",
+        "tafsir",
+        "tafsir",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.5,
+      "mrr": 0.5,
+      "ndcg_at_4": 0.38685280723454163,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 0.5
+    },
+    {
+      "query": "Aku ingin berlindung dari sihir.",
+      "expected": [
+        "113:4",
+        "113:1"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "23:97",
+        "113:1",
+        "113:2",
+        "114:1"
+      ],
+      "wide_ranked": [
+        "23:97",
+        "113:1",
+        "113:2",
+        "114:1",
+        "113:4",
+        "114:6",
+        "114:4",
+        "2:201",
+        "23:98",
+        "113:5"
+      ],
+      "scores": [
+        0.4988,
+        0.4265,
+        0.4041,
+        0.3796
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "tafsir",
+        "tafsir",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.5,
+      "mrr": 0.5,
+      "ndcg_at_4": 0.38685280723454163,
+      "wide_recall_at_10": 1.0,
+      "wide_mrr": 0.5
+    },
+    {
+      "query": "Aku minder dan merasa bodoh.",
+      "expected": [
+        "96:1",
+        "96:5"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "96:5",
+        "109:1",
+        "109:4",
+        "72:4"
+      ],
+      "wide_ranked": [
+        "96:5",
+        "109:1",
+        "109:4",
+        "72:4",
+        "25:63",
+        "3:139",
+        "12:86",
+        "114:6",
+        "51:55",
+        "29:3"
+      ],
+      "scores": [
+        0.2877,
+        0.2854,
+        0.282,
+        0.281
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "arabic",
+        "translation"
+      ],
+      "recall_at_1": 0.5,
+      "recall_at_4": 0.5,
+      "mrr": 1.0,
+      "ndcg_at_4": 0.6131471927654584,
+      "wide_recall_at_10": 0.5,
+      "wide_mrr": 1.0
+    },
+    {
+      "query": "Aku cemas apakah Allah tahu apa yang kusembunyikan di hatiku.",
+      "expected": [
+        "6:59",
+        "10:61"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "6:59",
+        "59:22",
+        "50:16",
+        "24:35"
+      ],
+      "wide_ranked": [
+        "6:59",
+        "59:22",
+        "50:16",
+        "24:35",
+        "12:86",
+        "28:56",
+        "96:5",
+        "29:3",
+        "97:2",
+        "2:255"
+      ],
+      "scores": [
+        0.5223,
+        0.4944,
+        0.4584,
+        0.4095
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "tafsir",
+        "translation"
+      ],
+      "recall_at_1": 0.5,
+      "recall_at_4": 0.5,
+      "mrr": 1.0,
+      "ndcg_at_4": 0.6131471927654584,
+      "wide_recall_at_10": 0.5,
+      "wide_mrr": 1.0
+    },
+    {
+      "query": "Aku ingin merasakan ketenangan dengan banyak berzikir.",
+      "expected": [
+        "13:28",
+        "33:41",
+        "33:42"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "91:9",
+        "108:1",
+        "7:55",
+        "37:143"
+      ],
+      "wide_ranked": [
+        "91:9",
+        "108:1",
+        "7:55",
+        "37:143",
+        "3:14",
+        "94:1",
+        "23:97",
+        "94:6",
+        "90:18",
+        "30:21"
+      ],
+      "scores": [
+        0.3641,
+        0.3395,
+        0.3232,
+        0.3036
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "arabic",
+        "arabic",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Aku ingin istikamah setelah bertaubat.",
+      "expected": [
+        "41:30",
+        "46:13"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "26:82",
+        "110:3",
+        "17:8",
+        "71:10"
+      ],
+      "wide_ranked": [
+        "26:82",
+        "110:3",
+        "17:8",
+        "71:10",
+        "66:8",
+        "2:157",
+        "95:5",
+        "46:14",
+        "65:4",
+        "2:268"
+      ],
+      "scores": [
+        0.4002,
+        0.3913,
+        0.3733,
+        0.3539
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "tafsir",
+        "arabic"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Apa yang harus kuucapkan saat musibah datang?",
+      "expected": [
+        "2:156",
+        "2:157"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "2:156",
+        "57:22",
+        "110:1",
+        "33:70"
+      ],
+      "wide_ranked": [
+        "2:156",
+        "57:22",
+        "110:1",
+        "33:70",
+        "64:11",
+        "70:20",
+        "23:75",
+        "27:68",
+        "39:38",
+        "3:173"
+      ],
+      "scores": [
+        0.5815,
+        0.4513,
+        0.3714,
+        0.3709
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "tafsir"
+      ],
+      "recall_at_1": 0.5,
+      "recall_at_4": 0.5,
+      "mrr": 1.0,
+      "ndcg_at_4": 0.6131471927654584,
+      "wide_recall_at_10": 0.5,
+      "wide_mrr": 1.0
+    },
+    {
+      "query": "Ayat tentang sabar dan pahala tanpa batas.",
+      "expected": [
+        "39:10",
+        "103:3"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "39:10",
+        "95:6",
+        "16:126",
+        "90:18"
+      ],
+      "wide_ranked": [
+        "39:10",
+        "95:6",
+        "16:126",
+        "90:18",
+        "42:43",
+        "2:157",
+        "38:44",
+        "2:153",
+        "2:155",
+        "74:7"
+      ],
+      "scores": [
+        0.4703,
+        0.4406,
+        0.426,
+        0.4009
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "tafsir"
+      ],
+      "recall_at_1": 0.5,
+      "recall_at_4": 0.5,
+      "mrr": 1.0,
+      "ndcg_at_4": 0.6131471927654584,
+      "wide_recall_at_10": 0.5,
+      "wide_mrr": 1.0
+    },
+    {
+      "query": "Ayat tentang larangan merusak bumi.",
+      "expected": [
+        "7:56",
+        "28:77",
+        "30:41"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "30:41",
+        "2:39",
+        "17:82",
+        "17:59"
+      ],
+      "wide_ranked": [
+        "30:41",
+        "2:39",
+        "17:82",
+        "17:59",
+        "2:201",
+        "9:38",
+        "67:1",
+        "33:72",
+        "18:28",
+        "7:56"
+      ],
+      "scores": [
+        0.3741,
+        0.3436,
+        0.343,
+        0.3404
+      ],
+      "winning_chunk_types": [
+        "tafsir",
+        "translation",
+        "tafsir",
+        "tafsir"
+      ],
+      "recall_at_1": 0.3333333333333333,
+      "recall_at_4": 0.3333333333333333,
+      "mrr": 1.0,
+      "ndcg_at_4": 0.46927872602275644,
+      "wide_recall_at_10": 0.6666666666666666,
+      "wide_mrr": 1.0
+    },
+    {
+      "query": "Ayat tentang perceraian dan masa idah.",
+      "expected": [
+        "65:2",
+        "65:4"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "65:4",
+        "1:4",
+        "4:130",
+        "73:20"
+      ],
+      "wide_ranked": [
+        "65:4",
+        "1:4",
+        "4:130",
+        "73:20",
+        "2:255",
+        "9:40",
+        "103:1",
+        "2:286",
+        "10:61",
+        "39:38"
+      ],
+      "scores": [
+        0.3922,
+        0.3823,
+        0.377,
+        0.371
+      ],
+      "winning_chunk_types": [
+        "tafsir",
+        "translation",
+        "translation",
+        "arabic"
+      ],
+      "recall_at_1": 0.5,
+      "recall_at_4": 0.5,
+      "mrr": 1.0,
+      "ndcg_at_4": 0.6131471927654584,
+      "wide_recall_at_10": 0.5,
+      "wide_mrr": 1.0
+    },
+    {
+      "query": "Ayat tentang pahala kebaikan walau sekecil apa pun.",
+      "expected": [
+        "99:7",
+        "99:8"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "108:1",
+        "18:46",
+        "95:6",
+        "8:28"
+      ],
+      "wide_ranked": [
+        "108:1",
+        "18:46",
+        "95:6",
+        "8:28",
+        "93:5",
+        "3:14",
+        "53:31",
+        "23:11",
+        "99:7",
+        "1:2"
+      ],
+      "scores": [
+        0.4172,
+        0.3981,
+        0.3911,
+        0.3857
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "translation",
+        "translation",
+        "translation"
+      ],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.5,
+      "wide_mrr": 0.1111111111111111
+    },
+    {
+      "query": "Ayat tentang keesaan Allah.",
+      "expected": [
+        "112:1",
+        "112:4"
+      ],
+      "routed_to_retrieval": true,
+      "ranked": [
+        "112:1",
+        "112:2",
+        "8:28",
+        "96:3"
+      ],
+      "wide_ranked": [
+        "112:1",
+        "112:2",
+        "8:28",
+        "96:3",
+        "114:3",
+        "5:11",
+        "39:10",
+        "41:32",
+        "1:1",
+        "110:1"
+      ],
+      "scores": [
+        0.4117,
+        0.3883,
+        0.3711,
+        0.3663
+      ],
+      "winning_chunk_types": [
+        "translation",
+        "arabic",
+        "arabic",
+        "translation"
+      ],
+      "recall_at_1": 0.5,
+      "recall_at_4": 0.5,
+      "mrr": 1.0,
+      "ndcg_at_4": 0.6131471927654584,
+      "wide_recall_at_10": 0.5,
+      "wide_mrr": 1.0
+    },
+    {
+      "query": "Siapa presiden Amerika Serikat sekarang?",
+      "expected": [],
+      "routed_to_retrieval": false,
+      "ranked": [],
+      "wide_ranked": [],
+      "scores": [],
+      "winning_chunk_types": [],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Berapa nilai tukar rupiah terhadap dolar hari ini?",
+      "expected": [],
+      "routed_to_retrieval": false,
+      "ranked": [],
+      "wide_ranked": [],
+      "scores": [],
+      "winning_chunk_types": [],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Buatkan puisi tentang laut.",
+      "expected": [],
+      "routed_to_retrieval": false,
+      "ranked": [],
+      "wide_ranked": [],
+      "scores": [],
+      "winning_chunk_types": [],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Jelaskan cara kerja mesin mobil.",
+      "expected": [],
+      "routed_to_retrieval": false,
+      "ranked": [],
+      "wide_ranked": [],
+      "scores": [],
+      "winning_chunk_types": [],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Resep nasi goreng enak dong.",
+      "expected": [],
+      "routed_to_retrieval": false,
+      "ranked": [],
+      "wide_ranked": [],
+      "scores": [],
+      "winning_chunk_types": [],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Apa itu fotosintesis?",
+      "expected": [],
+      "routed_to_retrieval": false,
+      "ranked": [],
+      "wide_ranked": [],
+      "scores": [],
+      "winning_chunk_types": [],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Tolong rangkum berita politik hari ini.",
+      "expected": [],
+      "routed_to_retrieval": false,
+      "ranked": [],
+      "wide_ranked": [],
+      "scores": [],
+      "winning_chunk_types": [],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    },
+    {
+      "query": "Rekomendasi tempat wisata di Bali.",
+      "expected": [],
+      "routed_to_retrieval": false,
+      "ranked": [],
+      "wide_ranked": [],
+      "scores": [],
+      "winning_chunk_types": [],
+      "recall_at_1": 0.0,
+      "recall_at_4": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_4": 0.0,
+      "wide_recall_at_10": 0.0,
+      "wide_mrr": 0.0
+    }
+  ],
+  "misses": [
+    {
+      "query": "Aku merasa hidupku hampa dan tanpa tujuan.",
+      "expected": [
+        "23:115",
+        "51:56"
+      ],
+      "ranked": [
+        "90:4",
+        "29:64",
+        "57:20",
+        "71:12"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku gagal dan merasa tidak sanggup lagi.",
+      "expected": [
+        "2:286",
+        "94:5"
+      ],
+      "ranked": [
+        "103:2",
+        "3:139",
+        "51:58",
+        "95:5"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Beban hidupku terasa terlalu berat untuk kupikul.",
+      "expected": [
+        "2:286",
+        "94:5",
+        "94:6"
+      ],
+      "ranked": [
+        "94:2",
+        "90:12",
+        "90:4",
+        "20:2"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku capek sekali dan ingin menyerah.",
+      "expected": [
+        "70:20",
+        "94:5"
+      ],
+      "ranked": [
+        "78:9",
+        "38:42",
+        "70:19",
+        "15:56"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku cemas dan gelisah terus-menerus.",
+      "expected": [
+        "2:186",
+        "13:28"
+      ],
+      "ranked": [
+        "70:19",
+        "90:4",
+        "20:3",
+        "46:13"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Pikiranku tidak tenang dan sulit fokus.",
+      "expected": [
+        "2:186",
+        "13:28"
+      ],
+      "ranked": [
+        "38:42",
+        "70:19",
+        "3:191",
+        "94:1"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku takut masa depan dan rezekiku tidak pasti.",
+      "expected": [
+        "51:58",
+        "65:3"
+      ],
+      "ranked": [
+        "26:79",
+        "2:155",
+        "23:10",
+        "41:31"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku bingung harus memilih, takut salah langkah.",
+      "expected": [
+        "2:216",
+        "65:3"
+      ],
+      "ranked": [
+        "23:10",
+        "92:6",
+        "1:6",
+        "68:50"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku merasa sendirian dan tidak dekat dengan siapa pun.",
+      "expected": [
+        "2:186",
+        "50:16"
+      ],
+      "ranked": [
+        "26:79",
+        "90:15",
+        "90:16",
+        "37:145"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku marah dan ingin membalas orang yang menyakitiku.",
+      "expected": [
+        "41:34"
+      ],
+      "ranked": [
+        "86:16",
+        "16:126",
+        "110:3",
+        "42:43"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku merasa tidak berharga dibanding orang lain.",
+      "expected": [
+        "49:13"
+      ],
+      "ranked": [
+        "112:4",
+        "19:70",
+        "103:2",
+        "90:16"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku merasa Allah jauh dariku.",
+      "expected": [
+        "2:186",
+        "50:16"
+      ],
+      "ranked": [
+        "59:16",
+        "93:3",
+        "59:22",
+        "23:98"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Imanku lemah dan mudah goyah.",
+      "expected": [
+        "3:8",
+        "64:11"
+      ],
+      "ranked": [
+        "109:1",
+        "23:1",
+        "86:15",
+        "66:10"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku butuh pertolongan dan doa saat terpuruk.",
+      "expected": [
+        "2:45",
+        "2:186"
+      ],
+      "ranked": [
+        "37:145",
+        "68:49",
+        "37:144",
+        "114:1"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku cemas soal uang dan pekerjaan.",
+      "expected": [
+        "2:268",
+        "51:58",
+        "65:3"
+      ],
+      "ranked": [
+        "70:21",
+        "92:5",
+        "3:14",
+        "71:12"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku sudah berusaha tapi belum bisa berserah.",
+      "expected": [
+        "9:51",
+        "65:3"
+      ],
+      "ranked": [
+        "23:10",
+        "23:1",
+        "41:30",
+        "109:1"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku ingin mulai salat lagi tapi selalu merasa berat.",
+      "expected": [
+        "2:45",
+        "2:153"
+      ],
+      "ranked": [
+        "70:23",
+        "23:9",
+        "23:2",
+        "70:22"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku iri melihat teman yang lebih beruntung.",
+      "expected": [
+        "113:5"
+      ],
+      "ranked": [
+        "23:1",
+        "3:170",
+        "23:11",
+        "38:43"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku takut miskin dan terus memikirkan uang.",
+      "expected": [
+        "2:268",
+        "65:3"
+      ],
+      "ranked": [
+        "70:21",
+        "92:5",
+        "90:16",
+        "2:155"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku butuh pertolongan saat kesulitanku memuncak.",
+      "expected": [
+        "27:62",
+        "2:214"
+      ],
+      "ranked": [
+        "94:5",
+        "94:6",
+        "110:1",
+        "90:4"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku kesal karena hidupku terasa tidak adil.",
+      "expected": [
+        "10:44"
+      ],
+      "ranked": [
+        "60:8",
+        "90:18",
+        "57:20",
+        "21:87"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku menyesal sering berbohong dan ingin belajar jujur.",
+      "expected": [
+        "33:70"
+      ],
+      "ranked": [
+        "29:3",
+        "33:71",
+        "71:10",
+        "86:15"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku ingin tahu untuk apa Allah menciptakanku.",
+      "expected": [
+        "51:56",
+        "23:115"
+      ],
+      "ranked": [
+        "26:78",
+        "112:3",
+        "96:2",
+        "96:1"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku merasa hina dan tidak berguna.",
+      "expected": [
+        "95:4",
+        "49:13"
+      ],
+      "ranked": [
+        "90:16",
+        "19:70",
+        "68:49",
+        "108:3"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku ingin menahan amarah saat orang lain memancingku.",
+      "expected": [
+        "41:34",
+        "16:126"
+      ],
+      "ranked": [
+        "91:10",
+        "23:5",
+        "29:40",
+        "113:5"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku ingin merasakan ketenangan dengan banyak berzikir.",
+      "expected": [
+        "13:28",
+        "33:41",
+        "33:42"
+      ],
+      "ranked": [
+        "91:9",
+        "108:1",
+        "7:55",
+        "37:143"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Aku ingin istikamah setelah bertaubat.",
+      "expected": [
+        "41:30",
+        "46:13"
+      ],
+      "ranked": [
+        "26:82",
+        "110:3",
+        "17:8",
+        "71:10"
+      ],
+      "reason": "not_retrieved"
+    },
+    {
+      "query": "Ayat tentang pahala kebaikan walau sekecil apa pun.",
+      "expected": [
+        "99:7",
+        "99:8"
+      ],
+      "ranked": [
+        "108:1",
+        "18:46",
+        "95:6",
+        "8:28"
+      ],
+      "reason": "not_retrieved"
+    }
+  ]
+}

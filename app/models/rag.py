@@ -10,3 +10,6 @@ class RetrievalResult(BaseModel):
     surah_name: str
     ayah_start: int
     ayah_end: int
+    # Raw per-arm scores from hybrid retrieval; None in vector-only mode.
+    cosine_score: float | None = None
+    lexical_score: float | None = None

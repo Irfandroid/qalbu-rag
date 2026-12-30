@@ -1,0 +1,107 @@
+/* Settings page: profile, theme, privacy notes, and data controls. */
+
+.settings-avatar {
+  width: 56px;
+  height: 56px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  transition:
+    background var(--duration-state) ease-out,
+    color var(--duration-state) ease-out;
+}
+
+.segment .icon {
+  width: var(--icon-size-inline);
+  height: var(--icon-size-inline);
+}
+
+.segment[aria-pressed="true"],
+.segment.active {
+  background: var(--surface-lowest);
+  color: var(--text);
+}
+
+.transparency-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.transparency-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.transparency-item + .transparency-item {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--outline-variant);
+}
+
+.transparency-item .icon {
+  width: var(--icon-size-control);
+  height: var(--icon-size-control);
+  margin-top: 2px;
+  flex: 0 0 auto;
+  color: var(--primary);
+}
+
+.transparency-item h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.transparency-item p {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.danger-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.danger-row + .danger-row {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--outline-variant);
+}
+
+@media (max-width: 640px) {
+  .settings-theme-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

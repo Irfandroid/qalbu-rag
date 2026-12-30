@@ -24,6 +24,7 @@ from app.database.queries import PostgresQuranRepository
 from app.models.chat import (
     MAX_HISTORY_CONTENT,
     MAX_HISTORY_MESSAGES,
+    MAX_MESSAGE_CHARS,
     ChatHistoryItem,
     ChatRequest,
 )
@@ -35,7 +36,7 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 
 TELEGRAM_API = "https://api.telegram.org"
 MAX_TELEGRAM_CHARS = 3900
-MAX_QUERY_CHARS = 500
+MAX_QUERY_CHARS = MAX_MESSAGE_CHARS
 POLL_TIMEOUT_SECONDS = 25
 
 

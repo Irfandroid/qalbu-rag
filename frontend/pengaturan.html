@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#183D32">
+  <meta name="google" content="notranslate">
+  <title>Pengaturan &amp; Profil · Qalbu</title>
+  <link rel="icon" href="/assets/logo-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/logo-180.png">
+  <link rel="stylesheet" href="/assets/css/tokens.css">
+  <link rel="stylesheet" href="/assets/css/app.css">
+  <link rel="stylesheet" href="/assets/css/settings.css">
+  <script type="module" src="/assets/js/theme.js"></script>
+</head>
+<body data-page="pengaturan">
+  <a class="skip-link" href="#main-content">Lewati ke konten</a>
+  <div class="app-shell" id="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Navigasi Qalbu">
+      <button class="sidebar-close" id="sidebar-close" type="button" aria-label="Tutup navigasi">
+        <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-close"></use></svg>
+        <span>Tutup</span>
+      </button>
+      <div class="sidebar-top">
+        <a class="brand" href="/" aria-label="Qalbu, beranda">
+          <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="/assets/icons.svg#i-leaf"></use></svg></span>
+          <span class="brand-copy">
+            <span class="brand-name">Qalbu</span>
+            <span class="brand-sub">Ruang Refleksi</span>
+          </span>
+        </a>
+        <a class="btn btn-primary btn-block" href="/chat?new=1">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-edit"></use></svg>
+          <span>Sesi Refleksi Baru</span>
+        </a>
+        <nav class="nav" aria-label="Navigasi utama">
+          <a class="nav-link" href="/">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-home"></use></svg>
+            <span>Beranda</span>
+          </a>
+          <a class="nav-link" href="/chat">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-forum"></use></svg>
+            <span>Sesi Refleksi</span>
+          </a>
+          <a class="nav-link" href="/ayat">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-book"></use></svg>
+            <span>Ayat Hari Ini</span>
+          </a>
+          <a class="nav-link" href="/riwayat">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-history"></use></svg>
+            <span>Riwayat Refleksi</span>
+          </a>
+          <a class="nav-link" href="/pengaturan" aria-current="page">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-settings"></use></svg>
+            <span>Pengaturan</span>
+          </a>
+        </nav>
+        <section class="sidebar-recent" aria-labelledby="recent-title">
+          <h2 class="sidebar-section-label" id="recent-title">Refleksi terakhir</h2>
+          <div id="history-list" class="history-list">
+            <p class="sidebar-empty">Belum ada refleksi tersimpan.</p>
+          </div>
+        </section>
+      </div>
+      <div class="sidebar-footer">
+        <div class="privacy-badge">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-lock"></use></svg>
+          <span>Riwayat lokal di browser</span>
+        </div>
+        <a class="account-link" href="/pengaturan" aria-label="Akun dan pengaturan">
+          <span class="account-avatar" data-account-initials>Q</span>
+          <span class="account-copy">
+            <span class="account-name" data-account-name>Tamu</span>
+            <span class="account-sub" data-account-status>Akun belum terhubung</span>
+          </span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="content-shell" id="main-content" tabindex="-1">
+      <header class="mobile-topbar">
+        <a class="brand" href="/" aria-label="Qalbu, beranda">
+          <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="/assets/icons.svg#i-leaf"></use></svg></span>
+          <span class="brand-name">Qalbu</span>
+        </a>
+        <div class="mobile-topbar-actions">
+          <span class="privacy-chip">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-lock"></use></svg>
+            <span>Riwayat lokal</span>
+          </span>
+          <button class="icon-btn" id="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Buka navigasi">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-menu"></use></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="main-inner">
+          <header class="page-header">
+            <h1 class="headline-lg">Pengaturan &amp; Profil</h1>
+            <p class="body-md muted">Kelola akun, tampilan, privasi, dan data refleksi lokalmu.</p>
+          </header>
+
+          <section class="card card-pad row-between" aria-labelledby="profile-title">
+            <div class="row">
+              <span class="account-avatar settings-avatar" data-account-initials aria-hidden="true">Q</span>
+              <div class="stack-sm">
+                <h2 class="title-md" id="profile-title" data-account-name>Tamu</h2>
+                <p class="body-sm muted" data-account-email>Belum masuk</p>
+                <p class="body-sm muted" data-account-status>Akun belum terhubung</p>
+              </div>
+            </div>
+            <div class="stack-sm" data-auth-signed-out>
+              <button class="btn btn-primary" type="button" data-auth-signin data-next="/pengaturan">Masuk dengan Google</button>
+            </div>
+            <div class="stack-sm" data-auth-signed-in hidden>
+              <span class="pill">Terhubung via Google</span>
+            </div>
+            <p class="body-sm muted dialog-copy" data-auth-disabled hidden>Login Google belum dikonfigurasi di server ini. Qalbu tetap dapat digunakan sesuai konfigurasi server.</p>
+          </section>
+
+          <section class="card card-pad stack-md" aria-labelledby="theme-title">
+            <h2 class="title-md" id="theme-title">Preferensi Tampilan</h2>
+            <div class="row-between settings-theme-row">
+              <div class="stack-sm">
+                <p class="body-md">Mode Tampilan</p>
+                <p class="body-sm muted">Pilih suasana terang atau gelap yang nyaman di malam hari.</p>
+              </div>
+              <div class="segmented" role="group" aria-label="Mode tampilan">
+                <button class="segment" id="theme-light-btn" type="button" aria-pressed="true">
+                  <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-sun"></use></svg>
+                  <span>Terang</span>
+                </button>
+                <button class="segment" id="theme-dark-btn" type="button" aria-pressed="false">
+                  <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-moon"></use></svg>
+                  <span>Gelap</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section class="card card-pad stack-md" id="batasan" aria-labelledby="privacy-title">
+            <h2 class="title-md" id="privacy-title">Disclaimer, Privasi &amp; Sumber</h2>
+            <div class="transparency-list">
+              <div class="transparency-item">
+                <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-book"></use></svg>
+                <div>
+                  <h3>Bukan fatwa atau otoritas agama</h3>
+                  <p>Qalbu bukan otoritas agama dan tidak mengeluarkan fatwa. Ayat, terjemahan, dan tafsir ditampilkan dari corpus beserta status sumbernya. Untuk keputusan agama atau hukum, periksa sumber resmi dan tanyakan kepada ahli yang kredibel.</p>
+                </div>
+              </div>
+              <div class="transparency-item">
+                <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-heart"></use></svg>
+                <div>
+                  <h3>Bukan layanan kesehatan mental atau krisis</h3>
+                  <p>Qalbu bukan diagnosis, terapi, atau layanan darurat. Tidak ada tenaga profesional yang memantau percakapan. Jika ada bahaya segera, hubungi layanan darurat setempat atau orang yang kamu percaya.</p>
+                </div>
+              </div>
+              <div class="transparency-item" id="bantuan">
+                <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-heart"></use></svg>
+                <div>
+                  <h3>Butuh bantuan profesional gratis?</h3>
+                  <p>Jika kamu butuh teman bicara atau merasa tidak aman, hubungi nomor darurat nasional 119 (gratis dari ponsel), layanan kesehatan jiwa di puskesmas/RSUD terdekat, atau orang yang kamu percaya. Layanan konseling di fasilitas kesehatan pemerintah umumnya tidak dipungut biaya.</p>
+                </div>
+              </div>
+              <div class="transparency-item">
+                <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-info"></use></svg>
+                <div>
+                  <h3>Refleksi AI dapat keliru</h3>
+                  <p>Teks refleksi dibuat oleh model AI dan dapat salah, tidak lengkap, atau tidak relevan. Jangan jadikan satu-satunya dasar untuk keputusan penting.</p>
+                </div>
+              </div>
+              <div class="transparency-item">
+                <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-lock"></use></svg>
+                <div>
+                  <h3>Riwayat lokal, teks diproses server</h3>
+                  <p>Riwayat refleksi disimpan di penyimpanan lokal browser ini dan dapat dihapus kapan saja. Teks refleksi dan potongan riwayat yang kamu kirim diproses di server Qalbu dan penyedia AI yang dikonfigurasi pengelola layanan, sesuai kebijakan penyedia tersebut. Jangan masukkan data pribadi sensitif seperti NIK, data kesehatan, data keuangan, atau kata sandi.</p>
+                </div>
+              </div>
+              <div class="transparency-item">
+                <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-verified"></use></svg>
+                <div>
+                  <h3>Referensi Al-Qur'an dan tafsir</h3>
+                  <p>Setiap ayat, terjemahan, dan tafsir membawa status sumber masing-masing. Sumber resmi dapat diperiksa di evidence atau katalog dataset.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card card-pad stack-md" aria-labelledby="data-title">
+            <h2 class="title-md" id="data-title">Pengelolaan Data &amp; Akun</h2>
+            <div class="danger-row">
+              <div>
+                <p class="body-md">Hapus seluruh riwayat lokal</p>
+                <p class="body-sm muted">Menghapus semua sesi percakapan dari browser ini secara permanen.</p>
+              </div>
+              <button class="btn btn-danger" id="clear-data-btn" type="button">Hapus Semua Riwayat</button>
+            </div>
+            <div class="danger-row" data-auth-signed-in hidden>
+              <span class="body-sm muted">Keluar dari sesi Google saat ini</span>
+              <button class="btn btn-secondary" type="button" data-auth-signout>
+                <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-logout"></use></svg>
+                <span>Keluar</span>
+              </button>
+            </div>
+          </section>
+
+          <p class="footer-links body-sm">
+            <a href="/dataset">Katalog sumber</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/dataset#request-dataset">Minta tambah ayat atau surat</a>
+          </p>
+        </div>
+      </main>
+
+      <nav class="mobile-bottom-nav" aria-label="Navigasi bawah">
+        <a class="mobile-nav-link" href="/">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-home"></use></svg>
+          <span>Beranda</span>
+        </a>
+        <a class="mobile-nav-link" href="/chat">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-forum"></use></svg>
+          <span>Refleksi</span>
+        </a>
+        <a class="mobile-nav-link" href="/ayat">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-book"></use></svg>
+          <span>Ayat</span>
+        </a>
+        <a class="mobile-nav-link" href="/riwayat">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-history"></use></svg>
+          <span>Riwayat</span>
+        </a>
+      </nav>
+    </div>
+  </div>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+  <dialog id="clear-modal" role="alertdialog" aria-labelledby="clear-title" aria-describedby="clear-copy">
+    <h2 class="headline-sm" id="clear-title">Hapus seluruh riwayat refleksi?</h2>
+    <p class="body-md muted dialog-copy" id="clear-copy">Semua sesi yang tersimpan di browser ini akan dihapus permanen dan tidak dapat dipulihkan.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="cancel-clear" type="button">Batal</button>
+      <button class="btn btn-danger" id="confirm-clear" type="button">Hapus Semua</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="settings-toast" role="status" hidden></div>
+
+  <script type="module" src="/assets/js/pengaturan.js"></script>
+  <script type="module" src="/assets/js/recent-history.js"></script>
+  <script type="module" src="/assets/js/sidebar.js"></script>
+  <script type="module" src="/assets/js/auth.js"></script>
+</body>
+</html>

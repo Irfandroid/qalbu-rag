@@ -1,4 +1,4 @@
-"""Narrow embedding provider contract shared by Ollama and Jina."""
+"""Narrow embedding provider contract used by the OpenCode adapter."""
 
 from typing import Protocol
 

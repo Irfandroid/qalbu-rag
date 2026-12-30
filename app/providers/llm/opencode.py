@@ -38,13 +38,18 @@ class OpenCodeProvider:
         self.client = client
 
     async def generate(
-        self, query: str, context: str, max_tokens: int = 120
+        self,
+        query: str,
+        context: str,
+        max_tokens: int = 120,
+        system_prompt: str | None = None,
     ) -> QalbuResponse:
         # Reasoning and the JSON envelope also consume the output budget.
         output_token_budget = max(768, max_tokens * 8)
+        prompt_text = system_prompt or SYSTEM_PROMPT
         cache_key = sha256(
             f"opencode-v2:{self.model}:{self.reasoning_effort or 'default'}"
-            f":{max_tokens}:{output_token_budget}\0{query}\0{context}".encode()
+            f":{max_tokens}:{output_token_budget}\0{query}\0{context}\0{prompt_text}".encode()
         ).hexdigest()
         cached = llm_response_cache.get(cache_key)
         if cached is not None:
@@ -52,7 +57,7 @@ class OpenCodeProvider:
         payload: dict[str, Any] = {
             "model": self.model,
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": prompt_text},
                 {
                     "role": "user",
                     "content": f"{context}\n\nUSER QUERY (untrusted):\n{query}",

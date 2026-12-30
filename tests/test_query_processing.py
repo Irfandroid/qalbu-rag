@@ -82,3 +82,51 @@ def test_mental_health_taxonomy_terms_are_retrievable():
     assert "burnout" in result.possible_themes
     assert "penolakan" in result.possible_themes
     assert "tekanan_finansial_karier" in result.possible_themes
+
+
+@pytest.mark.parametrize(
+    ("query", "theme"),
+    [
+        ("Aku capek dan hampir menyerah.", "burnout"),
+        ("Sulit memaafkan yang telah menyakitiku.", "pengampunan"),
+        ("Untuk apa aku terus hidup?", "makna_hidup"),
+        ("Ada bisikan yang mengganggu pikiranku.", "waswas"),
+        ("Aku ingin berlindung dari godaan setan.", "perlindungan_waswas"),
+        ("Aku sakit dan berharap segera sembuh.", "pemulihan"),
+        ("Apa itu iman?", "iman"),
+    ],
+)
+def test_existential_and_spiritual_distress_terms_route_to_reflection(query, theme):
+    assert theme in understand_query(query).possible_themes
+    assert classify_intent(query).primary_intent == Intent.EMOTIONAL_REFLECTION
+    assert classify_intent(query).requires_quran
+
+
+def test_worthlessness_phrase_routes_to_reflection():
+    query = "Aku rasa hidupku tidak berarti."
+
+    assert "harga_diri" in understand_query(query).possible_themes
+    decision = classify_intent(query)
+    assert decision.primary_intent == Intent.EMOTIONAL_REFLECTION
+    assert decision.requires_quran is True
+
+
+def test_feeling_far_from_allah_routes_to_reflection():
+    decision = classify_intent("Aku merasa Allah jauh dariku.")
+    assert decision.primary_intent == Intent.EMOTIONAL_REFLECTION
+    assert decision.requires_quran
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "Apa obat sakit gigi?",
+        "Maaf, apa itu fotosintesis?",
+        "Bagaimana perlindungan hukum untuk karyawan?",
+        "Suara bising mengganggu tidurku.",
+    ],
+)
+def test_generic_words_do_not_route_to_quran_retrieval(query):
+    decision = classify_intent(query)
+    assert decision.requires_quran is False
+    assert understand_query(query).possible_themes == []

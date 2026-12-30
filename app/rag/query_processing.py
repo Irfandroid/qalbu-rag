@@ -27,9 +27,21 @@ _EMOTIONAL_TERMS = (
     "kehampaan",
     "kehilangan arah",
     "capek hidup",
+    "capek",
+    "lelah",
+    "menyerah",
+    "putus asa",
     "menderita",
     "yatim",
     "kdrt",
+    "ngebully",
+    "dibully",
+    "dibenci",
+    "membenciku",
+    "benci aku",
+    "sia sia",
+    "percuma",
+    "terpuruk",
 )
 
 
@@ -148,6 +160,11 @@ _INTENT_TERMS: dict[Intent, tuple[str, ...]] = {
         "cek akun",
         "pesankan",
         "kirimkan",
+        "presiden",
+        "politik",
+        "prabowo",
+        "pemilu",
+        "partai",
     ),
 }
 
@@ -172,7 +189,10 @@ def understand_query(query: str) -> QueryUnderstanding:
     themes = [
         theme
         for theme, definition in THEMES.items()
-        if any(keyword in normalized for keyword in definition["keywords"])
+        if any(
+            re.search(rf"\b{re.escape(keyword)}\w*", normalized)
+            for keyword in definition["keywords"]
+        )
     ]
     hints = list(
         dict.fromkeys(
@@ -228,13 +248,17 @@ def classify_intent(query: str) -> IntentDecision:
     )
 
 
+def _contains_term(text: str, term: str) -> bool:
+    return re.search(rf"\b{re.escape(term)}\b", text) is not None
+
+
 def _score_intents(understanding: QueryUnderstanding) -> dict[Intent, int]:
     normalized = understanding.normalized_query
     scores = {intent: 0 for intent in Intent}
 
     if understanding.possible_themes:
         scores[Intent.EMOTIONAL_REFLECTION] += THEME_WEIGHT
-    if any(term in normalized for term in _EMOTIONAL_TERMS):
+    if any(_contains_term(normalized, term) for term in _EMOTIONAL_TERMS):
         scores[Intent.EMOTIONAL_REFLECTION] += EMOTIONAL_TERM_WEIGHT
 
     for intent, terms in _INTENT_TERMS.items():
@@ -243,8 +267,10 @@ def _score_intents(understanding: QueryUnderstanding) -> dict[Intent, int]:
             if intent in {Intent.QURANIC_INFORMATION, Intent.ISLAMIC_GUIDANCE}
             else DEFAULT_INTENT_WEIGHT
         )
-        scores[intent] += weight * sum(1 for term in terms if term in normalized)
+        scores[intent] += weight * sum(
+            1 for term in terms if _contains_term(normalized, term)
+        )
 
-    if any(term in normalized for term in _REAL_TIME_TERMS):
+    if any(_contains_term(normalized, term) for term in _REAL_TIME_TERMS):
         scores[Intent.OUT_OF_SCOPE] += REAL_TIME_WEIGHT
     return scores

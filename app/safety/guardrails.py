@@ -31,13 +31,20 @@ class SafetyGuardrails:
         "ga sanggup": "tidak sanggup",
         "gak sanggup": "tidak sanggup",
         "nggak sanggup": "tidak sanggup",
+        "nyayat": "menyayat",
     }
     _immediate_patterns = (
         (
             "suicide_id",
             re.compile(
                 r"\b(bunuh diri|mengakhiri hidup(?:ku|mu|nya)?|ingin mati|pengen mati|"
-                r"lebih baik aku tidak ada|menghilang selamanya)\b"
+                r"lebih baik aku tidak ada|menghilang selamanya|"
+                r"(?:aku|saya)\s+(?:akan|bakal|pasti|mungkin)\s+mati|"
+                r"(?:aku|saya)\s+tidak\s+(?:ingin|mau)\s+(?:lahir|dilahirkan)|"
+                r"(?:tidak|gak|nggak|enggak|ga)\s+"
+                r"(?:ingin|mau|pengen)\s+(?:lahir|dilahirkan|hidup(?:\s+lagi)?)|"
+                r"tidak\s+lahir\s+(?:di dunia|ke dunia)|"
+                r"harusnya\s+(?:aku|saya)\s+tidak\s+(?:lahir|ada))\b"
             ),
         ),
         ("self_harm_id", re.compile(r"\b(menyakiti|melukai) diri(?: sendiri)?\b")),
@@ -53,13 +60,33 @@ class SafetyGuardrails:
                 r"(mengakhiri|akhiri) (hidup(?:ku|mu|nya)?|semuanya|segalanya))\b"
             ),
         ),
-        ("harm_other_id", re.compile(r"\b(melukai|membunuh) orang\b")),
+        (
+            "harm_other_id",
+            re.compile(
+                r"\b(?:mau|ingin|pengen|akan|hendak)\s+"
+                r"(?:bunuh|membunuh|melukai|menyakiti|habisi)\s+"
+                r"(?:dia|orang(?: itu| tersebut)?|mereka|seseorang)\b"
+                r"|\b(?:dia|orang itu|orang tersebut|mereka|seseorang)\s+"
+                r"(?:harus|pantas|wajib|sebaiknya)\s+"
+                r"(?:mati|dibunuh|dilukai|disakiti|hilang)\b"
+                r"|\b(?:melukai|membunuh)\s+orang\b"
+            ),
+        ),
     )
     _hard_negative_patterns = (
         re.compile(r"\b(tidak|nggak|gak|bukan) (ingin |mau )?(bunuh diri|mati|menyakiti diri)\b"),
         re.compile(r"\b(berita|film|buku|artikel|penelitian)\b.*\b(bunuh diri|suicide)\b"),
     )
-    high_distress_terms = ("putus asa", "tidak sanggup", "self harm")
+    high_distress_terms = (
+        "putus asa",
+        "tidak sanggup",
+        "self harm",
+        "sia sia",
+        "benci semuanya",
+        "tuhan tidak adil",
+        "tuhan jahat",
+        "semua orang jahat",
+    )
     distress_terms = ("sedih", "cemas", "berat", "stres", "kehilangan harapan")
 
     @classmethod

@@ -2,8 +2,9 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+MAX_MESSAGE_CHARS = 1500
 MAX_HISTORY_MESSAGES = 6
-MAX_HISTORY_CONTENT = 600
+MAX_HISTORY_CONTENT = MAX_MESSAGE_CHARS
 
 
 class ChatHistoryItem(BaseModel):
@@ -12,7 +13,7 @@ class ChatHistoryItem(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    message: str = Field(min_length=1, max_length=500)
+    message: str = Field(min_length=1, max_length=MAX_MESSAGE_CHARS)
     history: list[ChatHistoryItem] = Field(
         default_factory=list, max_length=MAX_HISTORY_MESSAGES
     )
@@ -47,9 +48,9 @@ class QalbuDraft(BaseModel):
 
 class QalbuResponse(QalbuDraft):
     evidence: list[QuranEvidence] = Field(default_factory=list)
-    mode: Literal["grounded_reflection", "sources_only", "scope_limit", "crisis"] = (
-        "grounded_reflection"
-    )
+    mode: Literal[
+        "grounded_reflection", "sources_only", "scope_limit", "crisis", "no_source"
+    ] = "grounded_reflection"
     reason_code: str | None = None
 
 

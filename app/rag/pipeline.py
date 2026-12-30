@@ -11,6 +11,7 @@ import time
 from collections.abc import AsyncIterator, Sequence
 from typing import Any
 
+from app.llm.prompts import LISTENING_SYSTEM_PROMPT
 from app.models.chat import ChatHistoryItem, ChatRequest, QalbuResponse
 from app.models.quran import QuranDocument
 from app.models.rag import RetrievalResult
@@ -22,6 +23,8 @@ from app.rag.query_processing import IntentDecision, classify_intent
 from app.rag.response_quality import (
     QualityReport,
     assess_contextual_response,
+    assess_listening_response,
+    build_listening_repair_query,
     build_repair_query,
 )
 from app.rag.retriever import QuranRetriever
@@ -34,6 +37,7 @@ logger = logging.getLogger(__name__)
 MAX_GENERATION_SOURCES = 3
 # One initial draft plus one repair attempt driven by concrete quality issues.
 MAX_GENERATION_ATTEMPTS = 2
+MAX_LISTENING_WORDS = 45
 EMPATHY_PREFIX = "Aku mendengar ini bisa terasa berat. "
 EMPATHY_ISSUES = frozenset({"missing_context_ack", "missing_empathy"})
 QUOTATION_ISSUES = frozenset({"embedded_quotation"})
@@ -134,8 +138,37 @@ class QalbuRAG:
         retrieval_ms = self._elapsed_ms(retrieval_started)
 
         if not documents:
-            yield "response", responses.no_context_response().model_dump(mode="json")
-            yield "done", self._done_payload(started, request_id, retrieval_ms=retrieval_ms)
+            generation_started = time.perf_counter()
+            listening: QalbuResponse | None = None
+            try:
+                if self.generation_timeout_seconds is None:
+                    listening = await self._generate_listening(request.message, request_id)
+                else:
+                    async with asyncio.timeout(self.generation_timeout_seconds):
+                        listening = await self._generate_listening(request.message, request_id)
+            except TimeoutError:
+                logger.warning("listening_generation_timeout request_id=%s", request_id)
+            except Exception:
+                logger.exception("listening_generation_failed request_id=%s", request_id)
+            generation_ms = self._elapsed_ms(generation_started)
+            draft = (
+                listening
+                if listening is not None
+                else responses.no_context_response()
+            )
+            yield (
+                "response",
+                self._with_distress_note(draft, decision.level).model_dump(mode="json"),
+            )
+            yield (
+                "done",
+                self._done_payload(
+                    started,
+                    request_id,
+                    retrieval_ms=retrieval_ms,
+                    generation_ms=generation_ms,
+                ),
+            )
             return
 
         sources = documents[:MAX_GENERATION_SOURCES]
@@ -220,6 +253,51 @@ class QalbuRAG:
             if not bool(document.metadata.get("accusatory", False))
         ][: self.retriever.parent_k]
         return matches, documents
+
+    async def _generate_listening(
+        self, message: str, request_id: str
+    ) -> QalbuResponse | None:
+        """Personalisasi pendengar tanpa sumber saat belum ada kategori/ayat cocok."""
+        prompt = message
+        for attempt in range(MAX_GENERATION_ATTEMPTS):
+            try:
+                response = await self.llm.generate(
+                    prompt,
+                    "",
+                    MAX_LISTENING_WORDS,
+                    system_prompt=LISTENING_SYSTEM_PROMPT,
+                )
+            except Exception:
+                logger.exception(
+                    "listening_provider_failed request_id=%s attempt=%s",
+                    request_id,
+                    attempt + 1,
+                )
+                return None
+            validated = response.model_copy(
+                update={
+                    "references": [],
+                    "evidence": [],
+                    "safety_note": None,
+                    "mode": "no_source",
+                    "reason_code": None,
+                }
+            )
+            report = assess_listening_response(
+                message, validated, max_words=MAX_LISTENING_WORDS
+            )
+            if report.passed:
+                return validated.model_copy(
+                    update={"reason_code": "personalized_no_source"}
+                )
+            logger.warning(
+                "listening_quality_failed request_id=%s attempt=%s issues=%s",
+                request_id,
+                attempt + 1,
+                report.issues,
+            )
+            prompt = build_listening_repair_query(message, validated, report)
+        return None
 
     async def _generate_validated(
         self,

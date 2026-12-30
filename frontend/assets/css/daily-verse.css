@@ -1,115 +1,174 @@
-/* Homepage daily-verse card. */
+/* Daily verse card used on the home and Ayat Hari Ini pages. */
 
-.daily-verse {
-  margin: 0 0 1.4rem;
-  padding: 0.72rem 0.85rem;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--paper);
-  box-shadow: 0 8px 24px rgba(23, 58, 49, 0.04);
+.daily-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-6);
+  background: var(--surface-lowest);
 }
 
-.daily-verse-label {
-  color: var(--moss);
-  font-family: ui-monospace, monospace;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+.daily-card-lg {
+  gap: var(--space-6);
+  padding: var(--space-8);
+  border-radius: var(--radius-xl);
 }
 
-.daily-verse-content {
+.daily-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.daily-label {
   display: flex;
   align-items: center;
-  gap: 0.8rem;
-  margin-top: 0.25rem;
-  min-width: 0;
+  gap: var(--space-2);
 }
 
-.daily-verse-reference {
-  flex: 0 0 auto;
-  font-size: 0.8125rem;
-  font-weight: 700;
+.daily-label h2 {
+  margin: 0;
+  color: var(--tertiary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.2px;
 }
 
-.daily-verse-translation {
-  min-width: 0;
-  overflow: hidden;
-  color: #30483f;
-  font-size: 0.8125rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.daily-reference {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 14px;
 }
 
-.daily-verse-link {
+.daily-card .arabic {
+  padding-block: 8px;
+  font-size: 26px;
+  line-height: 56px;
+}
+
+.daily-card-lg .arabic {
+  padding-block: var(--space-6);
+  border-block: 1px solid var(--outline-variant);
+  font-size: 32px;
+  line-height: 68px;
+}
+
+.daily-translation {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.daily-card-lg .daily-translation {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 30px;
+}
+
+.daily-tafsir {
+  padding: 0 var(--space-4);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+}
+
+.daily-tafsir summary {
+  min-height: 44px;
+  padding: 12px 0;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.daily-tafsir p {
+  margin: 0 0 16px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 23px;
+}
+
+.daily-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--outline-variant);
+}
+
+.daily-foot-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.daily-status {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.daily-link {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   min-height: 44px;
-  flex: 0 0 auto;
-  color: var(--moss);
-  font-size: 0.75rem;
-  font-weight: 700;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
   text-decoration: none;
-  white-space: nowrap;
 }
 
-.daily-verse-link:hover {
+.daily-link:hover {
   text-decoration: underline;
 }
 
-.daily-verse-link:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
-  border-radius: 3px;
+.daily-link .icon {
+  width: var(--icon-size-inline);
+  height: var(--icon-size-inline);
 }
 
-.daily-verse-source {
-  display: block;
-  margin-top: 0.35rem;
-  color: var(--muted);
-  font-size: 0.75rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.daily-state {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 20px;
 }
 
-.daily-verse-error {
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
-.daily-verse-retry {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin-left: 0.5rem;
-  padding: 0 0.5rem;
-  border: 0;
-  background: transparent;
-  color: var(--moss);
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
+.daily-retry {
+  margin-left: 8px;
 }
 
 @media (max-width: 767px) {
-  .daily-verse-content {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.25rem 0.6rem;
+  .daily-card {
+    padding: var(--space-4);
   }
 
-  .daily-verse-translation {
-    grid-column: 1 / -1;
+  .daily-card-lg {
+    padding: var(--space-6) var(--space-4);
   }
 
-  .daily-verse-link {
-    grid-column: 2;
-    grid-row: 1;
+  .daily-card-lg .arabic {
+    font-size: 26px;
+    line-height: 56px;
   }
 
-  .daily-verse-source {
-    grid-column: 1 / -1;
+  .daily-card-lg .daily-translation {
+    font-family: var(--font-body);
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 26px;
   }
 }

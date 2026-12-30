@@ -27,3 +27,4 @@ data/external
 evaluation/.cache
 docs
 tests
+models/

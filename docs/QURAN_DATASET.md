@@ -137,6 +137,8 @@ quran_documents (1 row per ayat)
 
 Child hanya dibuat jika field sumber tidak kosong. Setiap child menyimpan `parent_id`, `verse_key`, `corpus`, provenance Kemenag, dan metadata embedding. Retrieval mencari child, lalu mengembalikan parent unik.
 
+Heading child memuat nama surah dan nomor ayat (`Surah Az-Zumar (39), ayat 53`) agar embedding tiap child berdiri sendiri; daftar kategori kesehatan mental tetap di body chunk `themes`, bukan di heading.
+
 ## Sumber dan batasan
 
 - Provider: Quran Kemenag API.

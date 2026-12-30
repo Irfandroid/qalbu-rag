@@ -1,8 +1,9 @@
 # Data MVP
 
-`external/indonesian-quran/` menyimpan snapshot ayat Indonesia yang dipakai sebagai artefak
-referensi/seed. Runtime chat tidak membaca file ini langsung; runtime mengambil corpus
-`qalbu-kemenag-v1` dari PostgreSQL lokal atau Supabase.
+`external/indonesian-quran/` menyimpan snapshot lengkap 114 surah / 6.236 ayat dari API resmi
+Kemenag (`provenance_status: official_portal`, sumber portal `getAyat` dengan fallback API publik
+`quran.kemenag.go.id`) sebagai artefak referensi/seed. Runtime chat tidak membaca file ini langsung;
+runtime mengambil corpus `qalbu-kemenag-v1` dari PostgreSQL lokal atau Supabase.
 
 Corpus aktif `qalbu-kemenag-v1` mengambil ayat, terjemahan, dan tafsir dari
 [API Al-Qur'an Kemenag](https://quran-api.lpmqkemenag.id/alquran/data), LPMQ Kementerian Agama RI.
@@ -40,9 +41,17 @@ Daftar 100 rentang ayat refleksi yang diminta ada di
 python -m scripts.scrape_kemenag_manifest --dry-run
 ```
 
-Inventaris kanonik seluruh corpus ada di `manifests/kemenag_corpus_verses.json` (282 ayat).
+Inventaris kanonik corpus aktif ada di `manifests/kemenag_corpus_verses.json` (282 ayat).
 Checklist subset hasil retrieval ada di `manifests/kemenag_retrieved_verses.json`
 (`201/201` ayat, `missing_verses: 0`).
+
+Inventaris full Quran ada di `manifests/kemenag_full.json` (114 surah, 6.236 ayat, semua nama
+surah). Raw cache-nya di-ignore Git. Ambil ulang dan bangun artefaknya dengan:
+
+```powershell
+python -m scripts.kemenag.fetch_full
+python -m scripts.kemenag.build_full_artifacts
+```
 
 Untuk mengambil ayat yang belum ada, isi `KEMENAG_USERNAME`, `KEMENAG_PASSWORD`, dan
 `KEMENAG_TOKEN` di `.env`, lalu jalankan:

@@ -1,6 +1,6 @@
 // Mobile sidebar drawer with focus handling and Escape/backdrop close.
 
-const app = document.querySelector(".app");
+const app = document.querySelector(".app-shell");
 const sidebar = document.querySelector("#sidebar");
 const toggle = document.querySelector("#sidebar-toggle");
 const closeButton = document.querySelector("#sidebar-close");
@@ -10,25 +10,34 @@ const mobileQuery = window.matchMedia("(max-width: 767px)");
 if (app && sidebar && toggle && closeButton && backdrop) {
   const focusableSelector =
     'a[href], button:not([disabled]):not([hidden]), summary, input, select, textarea';
+  let lastFocused = null;
 
   function isOpen() {
     return app.classList.contains("sidebar-open");
   }
 
   function syncInert(open) {
-    sidebar.inert = mobileQuery.matches && !open;
+    const hiddenOnMobile = mobileQuery.matches && !open;
+    sidebar.inert = hiddenOnMobile;
+    if (hiddenOnMobile) sidebar.setAttribute("aria-hidden", "true");
+    else sidebar.removeAttribute("aria-hidden");
   }
 
   function setOpen(open) {
     app.classList.toggle("sidebar-open", open);
     document.body.classList.toggle("drawer-open", open);
     toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "Tutup navigasi" : "Buka navigasi");
     backdrop.hidden = !open;
     syncInert(open);
     if (open) {
+      lastFocused = document.activeElement;
       closeButton.focus();
-    } else if (sidebar.contains(document.activeElement)) {
-      toggle.focus();
+    } else if (
+      lastFocused instanceof HTMLElement &&
+      app.contains(lastFocused)
+    ) {
+      lastFocused.focus();
     }
   }
 
@@ -56,6 +65,7 @@ if (app && sidebar && toggle && closeButton && backdrop) {
   backdrop.addEventListener("click", () => setOpen(false));
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && isOpen()) {
+      event.preventDefault();
       setOpen(false);
       return;
     }
@@ -64,7 +74,9 @@ if (app && sidebar && toggle && closeButton && backdrop) {
   sidebar.addEventListener("click", (event) => {
     const target = event.target.closest("a, button");
     if (!target || target === closeButton) return;
-    setTimeout(() => setOpen(false), 0);
+    setTimeout(() => {
+      if (isOpen()) setOpen(false);
+    }, 0);
   });
   mobileQuery.addEventListener("change", (event) => {
     if (!event.matches && isOpen()) setOpen(false);

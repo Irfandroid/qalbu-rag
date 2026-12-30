@@ -1,4 +1,3 @@
-from app.providers.embeddings.jina import JinaEmbeddingProvider
-from app.providers.embeddings.ollama import OllamaEmbeddingProvider
+from app.providers.embeddings.opencode import OpenCodeEmbeddingProvider
 
-__all__ = ["JinaEmbeddingProvider", "OllamaEmbeddingProvider"]
+__all__ = ["OpenCodeEmbeddingProvider"]

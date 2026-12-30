@@ -20,6 +20,7 @@ def build_rag_pipeline(settings: Settings, repository: QuranRepository) -> Qalbu
         settings.min_retrieval_score,
         settings.top_k_retrieval,
         settings.retrieval_parent_k,
+        settings.retrieval_mode,
     )
     return QalbuRAG(
         SafetyGuardrails(),

@@ -37,6 +37,7 @@ data/raw/equran_seed_raw.json
 data/raw/kemenag_portal_seed_raw.json
 data/raw/kemenag_reflection_scrape.json
 data/raw/kemenag_corpus_verses_scrape.json
+data/raw/kemenag_full_scrape.json*
 data/processed/quran_seed.jsonl
 data/processed/qalbu_seed_parents.json
 data/processed/qalbu_seed_children.json
@@ -54,4 +55,7 @@ data/evaluation/equran_seed_report.json
 data/evaluation/kemenag_portal_seed_report.json
 evaluation/.cache/
 evaluation/retrieval-report.json
+models/
+data/training/
+training_artifacts/
 supabase/.temp/

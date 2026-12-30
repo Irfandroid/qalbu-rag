@@ -65,9 +65,26 @@ def load_corpus() -> tuple[list[QuranDocument], list[dict[str, Any]], dict[str, 
     return documents, chunks, verse_by_parent
 
 
-def load_cases() -> list[dict[str, Any]]:
-    payload = json.loads(CASES_PATH.read_text(encoding="utf-8"))
+def load_cases(path: Path = CASES_PATH) -> list[dict[str, Any]]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
     return list(payload["cases"])
+
+
+def parse_thresholds(raw: str) -> tuple[float, ...]:
+    """Parse a comma-separated threshold list, rejecting blanks and values outside [0, 1]."""
+    parts = [part.strip() for part in raw.split(",")]
+    if not parts or any(not part for part in parts):
+        raise ValueError(f"Invalid threshold list: {raw!r}")
+    values: list[float] = []
+    for part in parts:
+        try:
+            value = float(part)
+        except ValueError as exc:
+            raise ValueError(f"Invalid threshold value: {part!r}") from exc
+        if not 0.0 <= value <= 1.0:
+            raise ValueError(f"Threshold outside [0, 1]: {value}")
+        values.append(value)
+    return tuple(values)
 
 
 class LocalRepository:
@@ -243,10 +260,15 @@ def _save_cache(cache: dict[str, Any]) -> None:
     CACHE_PATH.write_text(json.dumps(cache), encoding="utf-8")
 
 
-async def evaluate(refresh: bool = False) -> dict[str, Any]:
+async def evaluate(
+    refresh: bool = False,
+    cases_path: Path = CASES_PATH,
+    provider: EmbeddingProvider | None = None,
+    thresholds: tuple[float, ...] = THRESHOLDS,
+) -> dict[str, Any]:
     settings = get_settings()
     documents, chunks, verse_by_parent = load_corpus()
-    inner = build_embedding_provider(settings)
+    inner = provider or build_embedding_provider(settings)
     cache_key = f"{inner.name}:{inner.model}"
     cache = _load_cache(cache_key)
     cache_preloaded = bool(cache["chunks"]) and not refresh
@@ -264,7 +286,7 @@ async def evaluate(refresh: bool = False) -> dict[str, Any]:
     production = retriever(settings.min_retrieval_score, settings.retrieval_parent_k)
     ceiling = retriever(0.0, CEILING_PARENT_K)
 
-    cases = load_cases()
+    cases = load_cases(cases_path)
     # Warm query vectors first so latency reflects retrieval, not provider round trips.
     for case in cases:
         if classify_intent(case["query"]).requires_quran:
@@ -363,7 +385,7 @@ async def evaluate(refresh: bool = False) -> dict[str, Any]:
         "threshold_sweep": {},
     }
 
-    for threshold in THRESHOLDS:
+    for threshold in thresholds:
         sweep = retriever(threshold, settings.retrieval_parent_k)
         recalls, empties = [], []
         for row in retrieved:
@@ -433,8 +455,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--refresh", action="store_true", help="re-embed corpus and queries")
     parser.add_argument("--json", type=Path, help="write the full report to this path")
+    parser.add_argument("--cases", type=Path, default=CASES_PATH, help="labelled case file")
+    parser.add_argument(
+        "--thresholds", default=None, help="comma-separated thresholds, e.g. 0.1,0.32,0.6"
+    )
     args = parser.parse_args()
-    report = asyncio.run(evaluate(refresh=args.refresh))
+    thresholds = parse_thresholds(args.thresholds) if args.thresholds else THRESHOLDS
+    report = asyncio.run(
+        evaluate(refresh=args.refresh, cases_path=args.cases, thresholds=thresholds)
+    )
     _print_report(report)
     if args.json:
         args.json.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")

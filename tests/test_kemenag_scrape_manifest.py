@@ -50,6 +50,9 @@ def test_kemenag_payload_keeps_provenance_and_tafsir():
         "arabic", "translation", "tafsir", "themes"
     }
     tafsir = next(child for child in children if child["chunk_type"] == "tafsir")
+    assert tafsir["content"].startswith(
+        "Surah 39, ayat 53\nTafsir Kemenag:\n"
+    )
     assert "Tafsir Kemenag" in tafsir["content"]
     assert tafsir["metadata"]["verse_key"] == "39:53"
     assert all(child["parent_id"] == document["id"] for child in children)

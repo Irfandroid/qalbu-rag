@@ -8,6 +8,7 @@ from app.models.chat import ChatHistoryItem, ChatRequest
 from app.rag.pipeline import QalbuRAG
 from app.rag.runtime import build_rag_pipeline
 from scripts.telegram_bot import (
+    MAX_QUERY_CHARS,
     allowed_chat_ids,
     answer_message,
     format_reply,
@@ -75,8 +76,10 @@ def test_split_message_respects_limit_on_line_boundaries():
 @pytest.mark.asyncio
 async def test_answer_message_rejects_overlong_query_before_pipeline_call():
     history: list[ChatHistoryItem] = []
-    reply = await answer_message(object(), "a" * 501, "tg-test", history)  # type: ignore[arg-type]
-    assert reply == "Pesan maksimal 500 karakter."
+    reply = await answer_message(
+        object(), "a" * (MAX_QUERY_CHARS + 1), "tg-test", history
+    )  # type: ignore[arg-type]
+    assert reply == f"Pesan maksimal {MAX_QUERY_CHARS} karakter."
     assert history == []
 
 
@@ -163,7 +166,9 @@ async def test_answer_message_does_not_record_crisis_scope_or_missing_answer():
 
 
 def test_shared_runtime_builds_full_pipeline():
-    pipeline = build_rag_pipeline(Settings(_env_file=None), object())  # type: ignore[arg-type]
+    pipeline = build_rag_pipeline(
+        Settings(_env_file=None, opencode_api_key="test-key"), object()
+    )  # type: ignore[arg-type]
     assert isinstance(pipeline, QalbuRAG)
 
 

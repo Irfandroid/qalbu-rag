@@ -3,6 +3,7 @@
 from typing import Any
 
 from app.quran.catalog import CHUNK_TYPES, CORPUS, child_id, parent_id
+from scripts.kemenag.config import EMBEDDING_TEMPLATE_VERSION
 from scripts.kemenag.parsing import text
 
 SURAH_NAMES = {
@@ -104,6 +105,14 @@ def _tafsir_text(tafsir: dict[str, Any]) -> str:
     )
 
 
+def _chunk_heading(surah: int, ayah: int, manifest: dict[str, Any]) -> str:
+    name = _surah_name(surah, manifest)
+    surah_label = (
+        f"Surah {name} ({surah})" if name != f"Surah {surah}" else f"Surah {surah}"
+    )
+    return f"{surah_label}, ayat {ayah}"
+
+
 def _build_chunks(
     key: str,
     surah: int,
@@ -116,7 +125,7 @@ def _build_chunks(
     tafsir: str,
     categories: list[str],
 ) -> list[dict[str, Any]]:
-    heading = f"Surah {surah}, ayat {ayah}"
+    heading = _chunk_heading(surah, ayah, manifest)
     field_content = {
         "arabic": f"{heading}\nArab:\n{arabic}",
         "translation": f"{heading}\nTerjemahan Kemenag:\n{translation}",
@@ -138,7 +147,7 @@ def _build_chunks(
                 **metadata,
                 "verse_key": key,
                 "chunk_type": chunk_type,
-                "embedding_template": manifest["version"],
+                "embedding_template": EMBEDDING_TEMPLATE_VERSION,
             },
             "corpus": manifest["corpus"],
         }

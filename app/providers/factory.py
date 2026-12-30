@@ -2,8 +2,7 @@
 
 from app.core.config import Settings
 from app.providers.embeddings.base import EmbeddingProvider
-from app.providers.embeddings.jina import JinaEmbeddingProvider
-from app.providers.embeddings.ollama import OllamaEmbeddingProvider
+from app.providers.embeddings.local import LocalOnnxEmbeddingProvider
 from app.providers.embeddings.opencode import OpenCodeEmbeddingProvider
 from app.providers.llm.base import LLMProvider
 from app.providers.llm.gemini import GeminiProvider
@@ -12,42 +11,32 @@ from app.providers.llm.opencode import OpenCodeProvider
 
 
 def build_embedding_provider(settings: Settings) -> EmbeddingProvider:
-    if settings.embedding_provider == "opencode":
-        if not settings.opencode_api_key:
-            raise RuntimeError(
-                "OPENCODE_API_KEY is required when EMBEDDING_PROVIDER=opencode"
-            )
-        return OpenCodeEmbeddingProvider(
-            settings.opencode_api_key,
-            settings.opencode_embedding_model,
+    if settings.uses_local_embeddings:
+        local_dir = settings.local_embedding_dir
+        assert local_dir is not None
+        return LocalOnnxEmbeddingProvider(
+            settings.local_embedding_model,
+            local_dir,
             settings.embedding_dimensions,
-            settings.request_timeout_seconds,
-            base_url=settings.opencode_base_url,
         )
-    if settings.embedding_provider == "jina":
-        if not settings.jina_api_key:
-            raise RuntimeError("JINA_API_KEY is required when EMBEDDING_PROVIDER=jina")
-        return JinaEmbeddingProvider(
-            settings.jina_api_key,
-            settings.jina_embedding_model,
-            settings.embedding_dimensions,
-            settings.request_timeout_seconds,
+    if not settings.opencode_api_key:
+        raise RuntimeError(
+            "OPENCODE_API_KEY is required for the OpenCode embedding provider"
         )
-    return OllamaEmbeddingProvider(
-        settings.ollama_base_url,
-        settings.ollama_embedding_model,
+    return OpenCodeEmbeddingProvider(
+        settings.opencode_api_key,
+        settings.opencode_embedding_model,
         settings.embedding_dimensions,
         settings.request_timeout_seconds,
+        base_url=settings.opencode_base_url,
     )
 
 
 def embedding_identity(settings: Settings) -> tuple[str, str]:
     """Provider/model pair currently configured, without needing credentials."""
-    if settings.embedding_provider == "opencode":
-        return "opencode", settings.opencode_embedding_model
-    if settings.embedding_provider == "jina":
-        return "jina", settings.jina_embedding_model
-    return "ollama", settings.ollama_embedding_model
+    if settings.uses_local_embeddings:
+        return "local", settings.local_embedding_model
+    return "opencode", settings.opencode_embedding_model
 
 
 def build_llm_provider(settings: Settings) -> LLMProvider:

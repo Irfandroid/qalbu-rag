@@ -20,6 +20,7 @@ from app.quran.catalog import (
     parent_id,
     select_verse_of_day,
 )
+from scripts.kemenag.config import EMBEDDING_TEMPLATE_VERSION
 from scripts.scrape_kemenag_manifest import payload_to_document, validate_chunk_rows
 
 MANIFEST = Path("data/manifests/kemenag_corpus_verses.json")
@@ -86,6 +87,51 @@ def test_chunk_builder_creates_themes_only_for_real_categories():
     assert {chunk["chunk_type"] for chunk in children} == {
         "arabic", "translation", "themes"
     }
+
+
+def test_chunk_heading_carries_surah_name_and_keeps_labelled_body():
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    _, children = payload_to_document(
+        "39:53",
+        {
+            "surah_payload": {
+                "Ayat ID": "4164",
+                "Text MSI Usmani": "arabic",
+                "Terjemahan": "translation",
+            },
+            "tafsir_payload": {},
+        },
+        manifest,
+        categories=["kecemasan", "rasa_bersalah"],
+    )
+    heading = "Surah Az-Zumar (39), ayat 53"
+    by_type = {child["chunk_type"]: child for child in children}
+    assert by_type["arabic"]["content"] == f"{heading}\nArab:\narabic"
+    assert by_type["translation"]["content"] == (
+        f"{heading}\nTerjemahan Kemenag:\ntranslation"
+    )
+    assert by_type["themes"]["content"] == (
+        f"{heading}\nKategori kesehatan mental: kecemasan, rasa_bersalah"
+    )
+    assert all(
+        child["metadata"]["embedding_template"] == EMBEDDING_TEMPLATE_VERSION
+        for child in children
+    )
+
+
+def test_chunk_heading_falls_back_to_surah_number():
+    _, children = payload_to_document(
+        "39:53",
+        {
+            "surah_payload": {"Text MSI Usmani": "arabic", "Terjemahan": "translation"},
+            "tafsir_payload": {},
+        },
+        {"corpus": "qalbu-kemenag-v1", "version": "test"},
+    )
+    assert [child["chunk_type"] for child in children] == ["arabic", "translation"]
+    assert children[0]["content"] == (
+        "Surah 39, ayat 53\nArab:\narabic"
+    )
 
 
 def test_dataset_api_exposes_references_only():

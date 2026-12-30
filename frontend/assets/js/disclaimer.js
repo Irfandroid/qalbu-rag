@@ -7,6 +7,7 @@ function setExpanded(open) {
   toggle.setAttribute("aria-expanded", String(open));
   detail.dataset.open = String(open);
   detail.setAttribute("aria-hidden", String(!open));
+  detail.inert = !open;
   toggle.textContent = open ? "Sembunyikan" : "Baca selengkapnya";
 }
 

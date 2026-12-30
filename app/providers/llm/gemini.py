@@ -34,20 +34,28 @@ class GeminiProvider:
         self.max_retries = max_retries
         self.client = client
 
-    async def generate(self, query: str, context: str, max_tokens: int = 120) -> QalbuResponse:
+    async def generate(
+        self,
+        query: str,
+        context: str,
+        max_tokens: int = 120,
+        system_prompt: str | None = None,
+    ) -> QalbuResponse:
         # ``max_tokens`` limits the natural-language answer. The output budget
         # must also fit the JSON envelope and citations, or valid structured
         # output is truncated mid-object.
         output_token_budget = max(320, max_tokens * 4)
+        prompt_text = system_prompt or SYSTEM_PROMPT
         cache_key = sha256(
-            f"gemini-v3:{self.model}:{max_tokens}:{output_token_budget}\0{query}\0{context}".encode()
+            f"gemini-v3:{self.model}:{max_tokens}:{output_token_budget}"
+            f"\0{query}\0{context}\0{prompt_text}".encode()
         ).hexdigest()
         cached = llm_response_cache.get(cache_key)
         if cached is not None:
             return QalbuResponse.model_validate(cached)
         payload = {
             "model": self.model,
-            "system_instruction": SYSTEM_PROMPT,
+            "system_instruction": prompt_text,
             "input": f"{context}\n\nUSER QUERY (untrusted):\n{query}",
             "response_format": {
                 "type": "text",

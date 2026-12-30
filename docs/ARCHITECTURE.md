@@ -38,18 +38,18 @@ Komponen aktif hanya satu jalur MVP:
 | Auth | `app/core/auth.py`, `app/api/routes/auth.py` | Login Google opsional, cookie sesi bertanda tangan |
 | Safety | `app/safety/guardrails.py` | Deteksi deterministik sebelum network call |
 | Query | `app/rag/query_processing.py` | Normalisasi dan tema retrieval, bukan diagnosis |
-| Embedding | `app/providers/embeddings/ollama.py`, `jina.py`, `opencode.py` | Query embedding 768 dimensi dengan prefix/task retrieval |
-| Vector DB | PostgreSQL + pgvector (lokal atau Supabase), fungsi `match_quran_chunks` | Cari child chunk corpus aktif |
+| Embedding | `app/providers/embeddings/opencode.py` | Query embedding 768 dimensi via OpenCode `qwen3-embedding-8b` |
+| Vector DB | PostgreSQL + pgvector (lokal atau Supabase), fungsi `match_quran_chunks` dan `match_quran_chunks_hybrid` | Cari child chunk corpus aktif (dense saja atau dense + leksikal RRF) |
 | Parent store | `app/database/queries.py` | Ambil dokumen ayat lengkap dari `quran_documents` |
 | LLM | `app/providers/llm/ollama.py`, `gemini.py`, `opencode.py` | Buat JSON refleksi berdasarkan konteks retrieval |
-| Provider picker | `app/providers/factory.py` | Pilih adapter dari `LLM_PROVIDER` dan `EMBEDDING_PROVIDER` |
+| Provider picker | `app/providers/factory.py` | Pilih LLM dari `LLM_PROVIDER`; embedding tetap OpenCode |
 | Guard output | `app/rag/citation_validator.py`, `response_quality.py` | Buang sitasi palsu, cek relevansi, tafsir, nada, panjang |
 
 ## 2. Jalur request dari awal sampai akhir
 
 ### 2.1 Browser mengirim pesan
 
-1. User menulis maksimal 500 karakter di `frontend/index.html`.
+1. User menulis maksimal 1500 karakter di `frontend/index.html`.
 2. Browser mengirim `POST /api/v1/chat`:
 
    ```json
@@ -65,7 +65,7 @@ Komponen aktif hanya satu jalur MVP:
 `app/api/routes/chat.py` melakukan empat hal sebelum pipeline:
 
 - auth gate opsional: jika Google login dikonfigurasi, request tanpa cookie sesi ditolak 401;
-- validasi Pydantic: `message` wajib 1–500 karakter;
+- validasi Pydantic: `message` wajib 1–1500 karakter;
 - fixed-window rate limit berbasis IP, default 10 request/menit per proses;
 - timeout request, default 240 detik, lalu event `error` dan `done` jika terlampaui.
 
@@ -116,37 +116,43 @@ dengan respons di luar ruang Qalbu sebelum embedding. Respons pipeline memakai `
 
 ### 2.5 Embedding query
 
-Provider embedding dipilih dari environment. Jika memilih Ollama, `OllamaEmbeddingProvider`:
+Embedding tidak bisa dipilih: selalu `OpenCodeEmbeddingProvider` dengan `qwen3-embedding-8b`
+(OpenAI-compatible Embeddings API, `dimensions=768`):
 
 ```text
-POST http://ollama:11434/api/embed
-model = OLLAMA_EMBEDDING_MODEL (default embeddinggemma)
-input = "task: search result | query: <teks>"
+POST {OPENCODE_BASE_URL}/openai/v1/embeddings
+model = OPENCODE_EMBEDDING_MODEL (default qwen3-embedding-8b)
 dimensions = 768
 ```
 
-Jika memilih Jina, `JinaEmbeddingProvider` memanggil `https://api.jina.ai/v1/embeddings` dengan task
-`retrieval.query` untuk query dan `retrieval.passage` untuk dokumen. Keduanya menghasilkan vektor
-768 dimensi.
+`OPENCODE_API_KEY` wajib; tanpanya startup gagal cepat.
 
 Embedding query disimpan di cache in-memory 15 menit. Cache memakai hash model, dimensi, dan teks;
 tidak menyimpan prompt ke disk.
 
 Embedding **dokumen** bukan pekerjaan runtime chat. Dokumen harus sudah di-embed saat indexing dan
-vector-nya sudah ada di database sebelum aplikasi dipakai. Embedding dokumen memakai prefix
-`title: none | text: <isi chunk>` (Ollama) atau task `retrieval.passage` (Jina). Mengganti provider
-atau model berarti seluruh corpus harus di-embed ulang (`sync --reembed`).
+vector-nya sudah ada di database sebelum aplikasi dipakai. Mengganti model lewat
+`OPENCODE_EMBEDDING_MODEL` berarti seluruh corpus harus di-embed ulang (`sync --reembed`).
 
 ### 2.6 Vector search dan parent lookup
 
 `QuranRetriever` menjalankan:
 
 1. Query embedding dari provider terkonfigurasi.
-2. SQL `match_quran_chunks(embedding, match_count, corpus_filter)` pada corpus
-   `qalbu-kemenag-v1`, dengan `match_count` child minimal `TOP_K_RETRIEVAL` dan di-oversample
-   menjadi `max(TOP_K_RETRIEVAL, RETRIEVAL_PARENT_K * 4)`.
+2. SQL pada corpus `qalbu-kemenag-v1`, dengan `match_count` child minimal `TOP_K_RETRIEVAL` dan
+   di-oversample menjadi `max(TOP_K_RETRIEVAL, RETRIEVAL_PARENT_K * 4)`.
+   - Default `RETRIEVAL_MODE=hybrid`: `match_quran_chunks_hybrid(query_embedding, query_text,
+     match_count, corpus_filter, rrf_k)` menjalankan arm dense (cosine, HNSW) dan arm leksikal
+     (`to_tsvector('simple', content)` @@ tsquery OR-join dari token alfanumerik >=3 karakter
+     yang bukan stopword). Kedua arm dipotong `min(4*match_count, 400)`, lalu digabung dengan
+     Reciprocal Rank Fusion `sum(1/(rrf_k + rank_arm))`, `rrf_k=60`. Kolom `score` berisi nilai
+     RRF; `cosine_score` dan `lexical_score` berisi skor mentah tiap arm (NULL jika tidak masuk
+     arm itu).
+   - `RETRIEVAL_MODE=vector`: `match_quran_chunks(embedding, match_count, corpus_filter)` saja.
 3. Buang result dengan skor cosine di bawah `MIN_RETRIEVAL_SCORE` (default `0.32`; hasil evaluasi
-   corpus saat ini ada di bagian evaluasi README).
+   corpus saat ini ada di bagian evaluasi README). Pada mode hybrid ambang ini hanya berlaku
+   untuk arm cosine; kandidat dengan `lexical_score` tidak dibuang karena skor RRF tidak sebanding
+   dengan cosine.
 4. Deduplicate berdasarkan `parent_id`; child terkuat mewakili satu parent.
 5. Batasi parent ke `RETRIEVAL_PARENT_K` (default `4`).
 6. Ambil row lengkap dari `quran_documents`.
@@ -170,8 +176,11 @@ query. Tanpa oversampling, child dari satu parent dapat memenuhi `TOP_K_RETRIEVA
 mengurangi jumlah parent unik yang tersedia untuk context. RPC membatasi hasil pada maksimal 100
 child; setelah itu aplikasi tetap memilih paling banyak `RETRIEVAL_PARENT_K` parent.
 
-Jika tidak ada parent setelah threshold/filter, pipeline berhenti dengan fallback relevansi jujur.
-Tidak ada ayat yang dibuat oleh model.
+Jika tidak ada parent setelah threshold/filter, pipeline memanggil LLM dalam mode `no_source`:
+jawaban personal singkat yang mengakui detail pesan pengguna lalu bertanya klarifikasi. Mode ini
+wajib tanpa `references`, tanpa `evidence`, dan tanpa menyebut ayat/surah/tafsir. Jika provider
+atau quality gate gagal, respons menjadi teks fallback relevansi jujur. Tidak ada ayat yang
+dibuat oleh model.
 
 ### 2.7 Context builder
 
@@ -211,9 +220,8 @@ natural-language answer dibatasi sekitar 72 kata. Provider retry maksimal tiga k
 backoff eksponensial. Usage respons disimpan di `usage_records` in-memory untuk evaluasi.
 
 Embedding OpenCode memakai OpenAI-compatible Embeddings API
-(`/openai/v1/embeddings`) dengan `qwen3-embedding-8b` dan `dimensions=768`. Mengganti provider atau
-model embedding mewajibkan `scripts.kemenag.sync --reembed` karena ruang vektornya tidak
-kompatibel.
+(`/openai/v1/embeddings`) dengan `qwen3-embedding-8b` dan `dimensions=768`. Mengganti model
+embedding mewajibkan `scripts.kemenag.sync --reembed` karena ruang vektornya tidak kompatibel.
 
 Aturan prompt penting:
 
@@ -290,15 +298,16 @@ menampilkan isi sumber yang benar-benar tersedia.
 
 ### 3.1 Sumber data
 
-Folder `data/external/indonesian-quran/` menyimpan snapshot Indonesia sebagai artefak referensi.
-Runtime **tidak** membaca JSON itu langsung. Runtime membaca corpus yang dipilih oleh `QALBU_CORPUS` dari PostgreSQL lokal. Nilai defaultnya
-`qalbu-kemenag-v1`; `qalbu-seed-v1` dipakai untuk rollback.
+Folder `data/external/indonesian-quran/` menyimpan snapshot full Quran Indonesia (114 surah,
+6.236 ayat, `provenance_status=official_portal`) sebagai artefak referensi.
+Runtime **tidak** membaca JSON itu langsung. Runtime membaca corpus yang dipilih oleh `QALBU_CORPUS`
+dari PostgreSQL lokal. Nilai defaultnya `qalbu-kemenag-v1`; `qalbu-seed-v1` dipakai untuk rollback.
 
 Sumber aktif corpus `qalbu-kemenag-v1` adalah [API Al-Qur'an Kemenag](https://quran-api.lpmqkemenag.id/alquran/data)
 dari LPMQ Kementerian Agama RI. Row aktif menyimpan `source_provider=official_portal` dan
 `source_authority=LPMQ Kementerian Agama RI`, lalu provenance tersebut diteruskan ke UI.
-Snapshot di folder data tetap diperlakukan sebagai artefak terpisah; statusnya `unverified` sampai
-metadata sumbernya diverifikasi.
+Manifest penuh tersedia di `data/manifests/kemenag_full.json`; corpus aktif tetap 282 ayat
+sampai backfill penuh dijalankan.
 
 ### 3.2 Bentuk tabel
 
@@ -339,6 +348,14 @@ terjemahan, tafsir, tema, dan provenance.
 `tafsir`, `themes`. Field kosong tidak dibuat. Child menunjuk ke parent lewat `parent_id`; child tidak ditampilkan sebagai
 jawaban akhir.
 
+Setiap child diawali satu baris heading `Surah <nama> (<nomor>), ayat <nomor>` (fallback
+`Surah <nomor>, ayat <nomor>` bila manifest tidak punya nama surah), lalu body berlabel `Arab:`,
+`Terjemahan Kemenag:`, `Tafsir Kemenag:`, atau `Kategori kesehatan mental:`. Kategori tidak
+dimasukkan ke heading karena evaluasi menunjukkan heading berkategori menurunkan recall@4
+(0.596 -> 0.538 pada 26 kasus), sementara heading nama surah saja naik ke 0.635. Template teks ini
+punya versi sendiri di `scripts/kemenag/config.py` (`EMBEDDING_TEMPLATE_VERSION`) dan disimpan di
+`metadata.embedding_template`.
+
 ### 3.3 Workflow indexing satu kali
 
 ```mermaid
@@ -346,7 +363,7 @@ flowchart TD
     FILE[Snapshot/source Quran] --> N[Normalisasi metadata]
     N --> P[Upsert quran_documents parent]
     P --> C[Split child per field]
-    C --> E[Ollama search_document embedding]
+    C --> E[OpenCode qwen3-embedding-8b]
     E --> F[Fingerprint model + dimensi + content]
     F --> V[Insert quran_chunks vector(768)]
     V --> I[HNSW cosine index + RPC]
@@ -355,7 +372,10 @@ flowchart TD
 
 Indexing harus memakai model/dimensi yang sama dengan runtime. Jika model atau dimensi berubah,
 semua child vector harus di-embed ulang dan schema/RPC harus dimigrasikan bersama. Migration
-embedding manifest membantu mendeteksi vector lama.
+embedding manifest membantu mendeteksi vector lama. Perubahan template teks chunk tidak butuh
+migrasi schema: naikkan `EMBEDDING_TEMPLATE_VERSION`, lalu `scripts.kemenag.sync` menganggap
+vector lama stale dan meng-embed ulang
+(`python -m scripts.kemenag.sync --reembed --manifest data/manifests/kemenag_corpus_verses.json`).
 
 Repo menyimpan migration schema/index/RPC, tetapi tidak menjalankan indexing otomatis saat server
 boot. Startup chat tidak mengulang embedding atau mengubah database.
@@ -394,7 +414,7 @@ flowchart TD
     D --> E{Field tersedia?}
     E -->|ya| F[Buat child dengan chunk_type + parent_id]
     E -->|tidak| G[Lewati field]
-    F --> H[Embedding retrieval.passage]
+    F --> H[Embedding OpenCode qwen3-embedding-8b]
     H --> I[Simpan quran_chunks + provenance]
     I --> J[Vector index / RPC]
 ```
@@ -404,7 +424,7 @@ flowchart TD
     Q[Pesan pengguna] --> S[Safety guardrails]
     S -->|Immediate danger| X[Respons krisis tetap]
     S -->|aman| U[Normalisasi + keyword theme]
-    U --> E[Embedding retrieval.query]
+    U --> E[Embedding query OpenCode]
     E --> R[Search child chunks]
     R --> T[Threshold + ranking + oversampling]
     T --> D[Dedup parent_id; pilih child terkuat]
@@ -462,7 +482,7 @@ flowchart LR
 - Credential database dan provider API hanya dibaca backend dari environment.
 - Rate limiter juga process-local. Jika nanti multi-instance, gunakan shared rate limiter/store.
 - CPU lokal bisa lambat; cold start model dan latensi inference adalah normal.
-- Jika memakai Gemini/Jina, teks query dikirim ke Gemini dan Jina. Gemini dipanggil lewat Interactions API
+- Jika LLM memakai Gemini, teks query dan konteks sumber dikirim ke Gemini. Gemini dipanggil lewat Interactions API
   dengan `store=false`; free tier tetap dapat memakai input untuk peningkatan produk Google.
   Ini harus tercermin di disclaimer UI dan dokumentasi privasi.
 
@@ -472,7 +492,7 @@ flowchart LR
 |---|---|---|
 | Risiko krisis | Respons tetap + kontak terkonfigurasi | Tidak memanggil LLM/embedding |
 | Query out-of-scope | Pesan di luar ruang refleksi | Tidak melakukan retrieval |
-| Tidak ada parent / skor rendah | Fallback relevansi jujur | Tidak mengarang ayat |
+| Tidak ada parent / skor rendah | `no_source` personalisasi + 1 pertanyaan klarifikasi, tanpa sumber | Tidak mengarang ayat, tidak menampilkan sitasi |
 | Terjemahan komunitas belum ada | Tampilkan sumber tanpa refleksi buatan | Tidak menerjemahkan dengan LLM |
 | Ollama/Gemini/PostgreSQL/Supabase gagal | Error/fallback sources-only | Tidak membocorkan exception |
 | LLM gagal | Tampilkan evidence sumber | Tidak mengarang refleksi |
@@ -493,7 +513,7 @@ Mulai dari sini jika ingin memahami project tanpa membaca semua file:
 7. `app/rag/responses.py`, `messages.py` — pembentuk response dan teks fallback.
 8. `app/rag/retriever.py` — embedding, threshold, dedup parent.
 9. `app/database/queries.py` — SQL vector search dan parent lookup.
-10. `app/providers/embeddings/ollama.py`, `jina.py` — adapter embedding + cache query.
+10. `app/providers/embeddings/opencode.py` — adapter embedding OpenCode + cache query.
 11. `app/providers/llm/ollama.py`, `gemini.py` — adapter LLM + JSON schema + cache.
 12. `app/providers/factory.py` — pemilih provider dari environment.
 13. `app/rag/citation_validator.py` — provenance/evidence dari sumber.
@@ -511,7 +531,6 @@ Mulai dari sini jika ingin memahami project tanpa membaca semua file:
 ```powershell
 Copy-Item .env.example .env
 docker compose -f compose.yaml -f compose.dev.yaml up -d --build
-docker compose exec ollama ollama pull embeddinggemma
 docker compose exec ollama ollama pull qwen2.5:3b-instruct
 docker compose run --rm qalbu-api python -m scripts.kemenag.sync --manifest data/manifests/kemenag_corpus_verses.json
 ```
@@ -531,8 +550,8 @@ python -m mypy app
 ```
 
 Health `status=ok` hanya berarti proses hidup. Status `rag=configured` berarti `DATABASE_URL`
-atau `SUPABASE_DB_URL` terbaca; field `llm`/`embeddings` menunjukkan provider terpilih. Itu belum
-membuktikan corpus berisi data atau provider siap.
+atau `SUPABASE_DB_URL` terbaca; field `llm` menunjukkan LLM terpilih dan `embeddings` selalu
+`opencode`. Itu belum membuktikan corpus berisi data atau provider siap.
 
 Untuk handoff, baca [`HANDOFF.md`](HANDOFF.md): ada peta perubahan, failure playbook, dan invariant.
 

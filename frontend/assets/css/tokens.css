@@ -1,42 +1,223 @@
-/* Design tokens and base resets shared by every Qalbu page. */
+/* Qalbu Sanctuary design tokens, self-hosted fonts, and base resets. */
 
-:root {
-  --canvas: #f4f1e9;
-  --paper: #fffdf8;
-  --ink: #173a31;
-  --moss: #55724e;
-  --mist: #e8efe2;
-  --line: #d8d8cc;
-  --muted: #566159;
-  --placeholder: #5c675f;
-  --focus: #0f513f;
-  --alert: #8a4a44;
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/assets/fonts/playfair-display-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
 }
 
-* {
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/assets/fonts/plus-jakarta-sans-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Amiri";
+  src: url("/assets/fonts/amiri-400-arabic.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Amiri";
+  src: url("/assets/fonts/amiri-700-arabic.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  --deep-forest: #183d32;
+  --sage-green: #a8b9a0;
+  --warm-ivory: #f8f6ef;
+  --soft-cream: #efebdd;
+  --muted-gold: #c6a66b;
+  --charcoal: #292e2a;
+  --warm-gray: #85877f;
+  --soft-white: #ffffff;
+  --success: #294d42;
+  --warning: #8f733d;
+  --error: #ba1a1a;
+
+  --bg: #f8f6ef;
+  --surface-lowest: #ffffff;
+  --surface-low: #f3efe4;
+  --surface: #efebdd;
+  --surface-high: #e5e0d0;
+  --text: #292e2a;
+  --text-muted: #5d5f58;
+  --outline: #85877f;
+  --outline-variant: #ddd8c8;
+  --primary: #183d32;
+  --on-primary: #ffffff;
+  --primary-soft: #d1fae9;
+  --on-primary-soft: #002118;
+  --secondary: #3c4b37;
+  --on-secondary: #ffffff;
+  --secondary-soft: #e4f6db;
+  --on-secondary-soft: #111f0e;
+  --tertiary: #745a27;
+  --on-tertiary: #ffffff;
+  --tertiary-soft: #ffefd7;
+  --on-tertiary-soft: #261900;
+  --error-soft: #ffdad6;
+  --on-error-soft: #410002;
+  --focus: #0f513f;
+
+  /* Existing page aliases keep the dataset and verse screens on the same palette. */
+  --canvas: var(--bg);
+  --paper: var(--surface-lowest);
+  --ink: var(--text);
+  --moss: var(--primary);
+  --mist: var(--secondary-soft);
+  --line: var(--outline-variant);
+  --muted: var(--text-muted);
+  --placeholder: #6b6d66;
+  --alert: var(--error);
+
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-arabic: "Amiri", "Noto Naskh Arabic", "Times New Roman", serif;
+
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  --shadow-soft: 0 4px 20px -4px rgba(24, 61, 50, 0.05);
+  --shadow-composer: 0 -8px 24px rgba(24, 61, 50, 0.06);
+  --icon-size-inline: 16px;
+  --icon-size-control: 18px;
+  --icon-size-nav: 20px;
+  --icon-size-empty: 24px;
+  --duration-state: 150ms;
+  --duration-enter: 280ms;
+  --duration-exit: 180ms;
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #121815;
+  --surface-lowest: #0d120f;
+  --surface-low: #171f1b;
+  --surface: #1d2621;
+  --surface-high: #27312c;
+  --text: #e8e6df;
+  --text-muted: #b8b9b0;
+  --outline: #85877f;
+  --outline-variant: #323b36;
+  --primary: #a8cfc0;
+  --on-primary: #002118;
+  --primary-soft: #183d32;
+  --on-primary-soft: #d1fae9;
+  --secondary: #bacbb2;
+  --on-secondary: #111f0e;
+  --secondary-soft: #263422;
+  --on-secondary-soft: #d6e8cd;
+  --tertiary: #e4c284;
+  --on-tertiary: #261900;
+  --tertiary-soft: #5a4311;
+  --on-tertiary-soft: #ffefd7;
+  --error: #ffb4ab;
+  --error-soft: #93000a;
+  --on-error-soft: #ffdad6;
+  --focus: #a8cfc0;
+  --muted-gold: #e4c284;
+  --placeholder: #9ea39b;
+}
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
 html {
-  background: var(--canvas);
+  max-width: 100%;
+  background: var(--bg);
 }
 
 body {
   margin: 0;
-  color: var(--ink);
-  font:
-    16px/1.55 Geist,
-    ui-sans-serif,
-    sans-serif;
+  max-width: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 16px/1.6 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-a:focus-visible,
-button:focus-visible,
-summary:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible,
-[tabindex]:focus-visible {
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+a[href],
+button,
+summary,
+select,
+input[type="checkbox"],
+input[type="radio"],
+label[for],
+label:has(input[type="checkbox"], input[type="radio"]),
+[role="button"],
+[role="tab"],
+[role="switch"] {
+  cursor: pointer;
+}
+
+button:disabled,
+button[aria-disabled="true"],
+input:disabled,
+select:disabled,
+textarea:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+a {
+  color: inherit;
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+::selection {
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
+}
+
+:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
@@ -50,11 +231,11 @@ textarea:focus-visible,
   align-items: center;
   min-height: 44px;
   padding: 0.5rem 0.85rem;
-  border-radius: 9px;
-  background: var(--ink);
-  color: var(--paper);
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--on-primary);
   font-size: 0.875rem;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -74,6 +255,18 @@ textarea:focus-visible,
   border: 0;
 }
 
+.icon {
+  width: var(--icon-size-control);
+  height: var(--icon-size-control);
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -83,10 +276,9 @@ textarea:focus-visible,
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
 
-img.brand-mark,
-img.mark,
-img.avatar {
-  object-fit: cover;
+  .btn:active,
+  .send:active {
+    transform: none;
+  }
 }

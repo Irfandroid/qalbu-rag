@@ -21,6 +21,7 @@ const historyList = document.querySelector("#history-list");
 const newChatButtons = document.querySelectorAll("#new-chat,#new-chat-sidebar");
 const chatForm = document.querySelector("#chat-form");
 const messageInput = document.querySelector("#message");
+const chatTitle = document.querySelector("#chat-title");
 
 function isBusy() {
   return chatForm?.dataset.busy === "true";
@@ -68,13 +69,37 @@ function save() {
   }
 }
 
-function currentSession() {
-  return sessions.find((item) => item.id === currentId);
-}
-
 function sessionTitle() {
   const firstUser = conversation.querySelector(".message-row.user .bubble p");
-  return firstUser?.textContent?.trim().slice(0, TITLE_LENGTH) || "Chat baru";
+  return firstUser?.textContent?.trim().slice(0, TITLE_LENGTH) || "Sesi refleksi";
+}
+
+function sessionReference() {
+  const source = conversation.querySelector(
+    ".message-row.assistant .evidence-head span, .message-row.assistant .reference span",
+  );
+  return source?.textContent?.trim() || "";
+}
+
+function formatDate(timestamp) {
+  if (!timestamp) return "";
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date(timestamp));
+}
+
+function updateHeaderTitle() {
+  if (!chatTitle) return;
+  chatTitle.textContent = sessionTitle();
+}
+
+function replaceUrl(query = "") {
+  const next = "/chat" + query;
+  if (window.location.pathname + window.location.search !== next) {
+    window.history.replaceState({}, "", next);
+  }
 }
 
 function persist(sessionId = currentId) {
@@ -82,8 +107,10 @@ function persist(sessionId = currentId) {
   if (!item) return;
   item.html = snapshot();
   item.title = sessionTitle();
+  item.referenceLabel = sessionReference();
   item.updatedAt = Date.now();
   save();
+  updateHeaderTitle();
   renderHistory();
 }
 
@@ -99,13 +126,42 @@ function newSession() {
   const now = Date.now();
   return {
     id: now.toString(36) + Math.random().toString(36).slice(2, 7),
-    title: "Chat baru",
+    title: "Sesi refleksi",
     html: introHtml,
     updatedAt: now,
   };
 }
 
+function buildHistoryButton(item) {
+  const button = document.createElement("button");
+  button.className = "history-button" + (item.id === currentId ? " active" : "");
+  button.type = "button";
+  if (item.id === currentId) button.setAttribute("aria-current", "true");
+
+  const title = document.createElement("span");
+  title.className = "history-title";
+  title.textContent = item.title || "Sesi refleksi";
+
+  const meta = document.createElement("span");
+  meta.className = "history-meta";
+  const date = formatDate(item.updatedAt);
+  const reference = item.referenceLabel || "";
+  meta.textContent = [date, reference].filter(Boolean).join(" · ");
+
+  button.append(title);
+  if (meta.textContent) button.append(meta);
+  button.title = title.textContent;
+  button.addEventListener("click", () => {
+    if (isBusy()) return;
+    flushPending();
+    restore(item, { focus: true });
+    replaceUrl("?session=" + encodeURIComponent(item.id));
+  });
+  return button;
+}
+
 function renderHistory() {
+  if (!historyList) return;
   historyList.replaceChildren();
   if (!sessions.length) {
     const empty = document.createElement("p");
@@ -121,18 +177,7 @@ function renderHistory() {
   for (const item of sorted) {
     const row = document.createElement("div");
     row.className = "history-item";
-    const button = document.createElement("button");
-    button.className =
-      "history-button" + (item.id === currentId ? " active" : "");
-    button.type = "button";
-    button.textContent = item.title || "Chat baru";
-    button.title = button.textContent;
-    button.onclick = () => {
-      if (isBusy()) return;
-      flushPending();
-      restore(item);
-    };
-    row.append(button);
+    row.append(buildHistoryButton(item));
     historyList.append(row);
   }
 }
@@ -156,25 +201,25 @@ function stripUnsafeNodes(fragment) {
   });
 }
 
-function restore(item) {
+function restore(item, options = {}) {
   currentId = item.id;
-  while (
-    resultNode.previousSibling &&
-    resultNode.previousSibling.id !== "daily-verse"
-  ) {
-    resultNode.previousSibling.remove();
-  }
+  while (resultNode.previousSibling) resultNode.previousSibling.remove();
 
   const template = document.createElement("template");
   template.innerHTML = item.html || introHtml;
   template.content
     .querySelectorAll(".skeleton")
     .forEach((node) => node.closest(".message-row")?.remove());
+  template.content
+    .querySelectorAll(".bubble.error .retry")
+    .forEach((node) => node.remove());
   stripUnsafeNodes(template.content);
   resultNode.before(template.content);
+  item.referenceLabel = sessionReference();
+  updateHeaderTitle();
   renderHistory();
   conversation.scrollTop = conversation.scrollHeight;
-  messageInput.focus();
+  if (options.focus) messageInput?.focus();
 }
 
 function startFreshChat() {
@@ -183,22 +228,33 @@ function startFreshChat() {
   const item = newSession();
   sessions = [item, ...sessions].slice(0, MAX_SESSIONS);
   currentId = item.id;
-  restore(item);
+  restore(item, { focus: true });
+  replaceUrl();
   save();
 }
 
 loadSessions();
 
-if (!sessions.length) {
+const params = new URLSearchParams(window.location.search);
+const requestedSession = params.get("session");
+const wantsNew = params.get("new") === "1";
+
+if (wantsNew || !sessions.length) {
   const item = newSession();
-  sessions = [item];
+  sessions = [item, ...sessions].slice(0, MAX_SESSIONS);
   currentId = item.id;
+  restore(item);
+  replaceUrl();
   save();
 } else {
+  const wanted = requestedSession
+    ? sessions.find((item) => item.id === requestedSession)
+    : null;
   const latest = sessions
     .slice()
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
-  restore(latest);
+  restore(wanted || latest);
+  if (!wanted && requestedSession) replaceUrl();
 }
 
 newChatButtons.forEach((button) =>

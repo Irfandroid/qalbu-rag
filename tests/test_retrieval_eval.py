@@ -1,22 +1,48 @@
+import json
 import math
+from pathlib import Path
 
 import pytest
 
 from app.models.quran import QuranDocument
 from evaluation.retrieval_eval import (
+    CASES_PATH,
     RAW_SCRAPE,
     LocalRepository,
     load_cases,
     load_corpus,
     ndcg_at,
+    parse_thresholds,
     recall_at,
     reciprocal_rank,
 )
+
+DEV_CASES_PATH = Path(__file__).resolve().parents[1] / "evaluation/retrieval_dev_cases.json"
 
 requires_scrape = pytest.mark.skipif(
     not RAW_SCRAPE.exists(),
     reason="local Kemenag scrape is gitignored; run the scraper or copy it to data/raw",
 )
+
+
+def test_load_cases_uses_explicit_path(tmp_path):
+    path = tmp_path / "cases.json"
+    path.write_text(
+        json.dumps({"cases": [{"query": "q", "expected": []}]}),
+        encoding="utf-8",
+    )
+    assert load_cases(path) == [{"query": "q", "expected": []}]
+
+
+def test_parse_thresholds_accepts_comma_list():
+    assert parse_thresholds("0.0,0.32,0.6") == (0.0, 0.32, 0.6)
+    assert parse_thresholds(" 0.1 , 0.5 ") == (0.1, 0.5)
+
+
+@pytest.mark.parametrize("raw", ["", "   ", "0.2,abc", "1.2", "-0.1", "0.2,,0.4"])
+def test_parse_thresholds_rejects_out_of_range_or_blank(raw):
+    with pytest.raises(ValueError):
+        parse_thresholds(raw)
 
 
 def test_recall_mrr_and_ndcg_match_known_rankings():
@@ -93,3 +119,52 @@ def test_every_label_is_answerable_in_the_local_corpus():
     for case in grounded:
         assert 1 <= len(case["expected"]) <= 3, case["query"]
         assert set(case["expected"]) <= corpus_keys, case["query"]
+
+
+@pytest.mark.parametrize("path", [CASES_PATH, DEV_CASES_PATH])
+def test_case_files_match_declared_schema(path):
+    payload = json.loads(path.read_text(encoding="utf-8"))
+
+    assert payload["version"] == 1
+    assert payload["corpus"] == "qalbu-kemenag-v1"
+    assert payload["cases"]
+
+
+@requires_scrape
+@pytest.mark.parametrize(
+    ("path", "min_grounded", "min_refusal"),
+    [(CASES_PATH, 60, 10), (DEV_CASES_PATH, 30, 5)],
+)
+def test_case_files_meet_grounded_and_refusal_floor(path, min_grounded, min_refusal):
+    _, _, verse_by_parent = load_corpus()
+    corpus_keys = set(verse_by_parent.values())
+    cases = load_cases(path)
+
+    for case in cases:
+        assert set(case) == {"query", "expected", "tags"}, case["query"]
+        assert isinstance(case["query"], str) and case["query"].strip() == case["query"]
+        assert case["query"]
+        assert isinstance(case["expected"], list)
+        assert case["tags"] and all(isinstance(tag, str) and tag for tag in case["tags"])
+
+    grounded = [case for case in cases if case["expected"]]
+    refusals = [case for case in cases if not case["expected"]]
+    assert len(grounded) >= min_grounded
+    assert len(refusals) >= min_refusal
+    for case in grounded:
+        assert 1 <= len(case["expected"]) <= 3, case["query"]
+        assert len(set(case["expected"])) == len(case["expected"]), case["query"]
+        assert set(case["expected"]) <= corpus_keys, case["query"]
+    for case in refusals:
+        assert case["expected"] == [], case["query"]
+
+
+def test_case_queries_are_unique_within_and_across_both_files():
+    queries = [
+        case["query"].casefold()
+        for path in (CASES_PATH, DEV_CASES_PATH)
+        for case in load_cases(path)
+    ]
+
+    duplicates = sorted({query for query in queries if queries.count(query) > 1})
+    assert not duplicates, duplicates

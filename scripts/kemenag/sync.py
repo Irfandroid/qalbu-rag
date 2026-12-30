@@ -13,7 +13,13 @@ from app.providers.factory import build_embedding_provider, embedding_identity
 from app.quran.catalog import expand_ranges, parent_id
 from scripts.kemenag.cache import load_cache, save_cache
 from scripts.kemenag.categories import category_index, load_category_manifest
-from scripts.kemenag.config import DEFAULT_MANIFEST, EMBEDDING_BATCH_SIZE, ROOT
+from scripts.kemenag.config import (
+    DEFAULT_MANIFEST,
+    EMBEDDING_BATCH_SIZE,
+    EMBEDDING_TEMPLATE_VERSION,
+    ROOT,
+    SYNC_BATCH_SIZE,
+)
 from scripts.kemenag.db import corpus_rows, delete_rows, upsert_chunks, upsert_documents
 from scripts.kemenag.documents import (
     keys_needing_sync,
@@ -48,12 +54,18 @@ async def run(
 def vector_source_changed(
     existing_chunks: list[dict[str, Any]], configured: tuple[str, str]
 ) -> bool:
-    """True when stored vectors came from a different provider/model."""
+    """True when stored vectors came from a different provider/model or template."""
     stored = {
         (chunk.get("embedding_provider"), chunk.get("embedding_model"))
         for chunk in existing_chunks
     }
-    return bool(existing_chunks) and stored != {configured}
+    templates = {
+        (chunk.get("metadata") or {}).get("embedding_template")
+        for chunk in existing_chunks
+    }
+    return bool(existing_chunks) and (
+        stored != {configured} or templates != {EMBEDDING_TEMPLATE_VERSION}
+    )
 
 
 async def _sync(
@@ -81,8 +93,8 @@ async def _sync(
     configured = embedding_identity(settings)
     if vector_source_changed(existing_chunks, configured):
         print(
-            f"Embedding provider changed to {configured[0]}:{configured[1]}; "
-            "re-embedding all verses."
+            f"Embedding provider or chunk template changed to {configured[0]}:"
+            f"{configured[1]} / {EMBEDDING_TEMPLATE_VERSION}; re-embedding all verses."
         )
         pending = requested
     _report_plan(manifest, requested, pending)
@@ -103,15 +115,25 @@ async def _sync(
         raise RuntimeError("Kemenag fetch did not return every requested verse")
 
     child_counts = validate_chunk_rows(rows, pending)
-    chunks = [child for _, row_chunks in rows for child in row_chunks]
     provider = build_embedding_provider(settings)
-    await _embed_chunks(chunks, provider, manifest["version"])
-    await upsert_documents(pool, [parent for parent, _ in rows])
-    await upsert_chunks(pool, chunks)
-    await _delete_stale_rows(
-        pool, manifest, rows, existing_documents, existing_chunks, pending
-    )
-    print(f"Inserted Kemenag documents: {len(rows)}; embedded chunks: {len(chunks)}")
+    total_chunks = 0
+    for start in range(0, len(rows), SYNC_BATCH_SIZE):
+        batch_rows = rows[start : start + SYNC_BATCH_SIZE]
+        batch_keys = pending[start : start + SYNC_BATCH_SIZE]
+        chunks = [child for _, row_chunks in batch_rows for child in row_chunks]
+        await _embed_chunks(chunks, provider, manifest["version"])
+        await upsert_documents(pool, [parent for parent, _ in batch_rows])
+        await upsert_chunks(pool, chunks)
+        await _delete_stale_rows(
+            pool, manifest, batch_rows, existing_documents, existing_chunks, batch_keys
+        )
+        total_chunks += len(chunks)
+        print(
+            f"Synced {min(start + SYNC_BATCH_SIZE, len(rows))}/{len(rows)} ayat; "
+            f"chunks={total_chunks}",
+            flush=True,
+        )
+    print(f"Inserted Kemenag documents: {len(rows)}; embedded chunks: {total_chunks}")
     print("Child counts:", ", ".join(f"{key}={value}" for key, value in child_counts.items()))
 
 
@@ -198,13 +220,9 @@ async def _embed_chunks(
     chunks: list[dict[str, Any]], provider: EmbeddingProvider, manifest_version: str
 ) -> None:
     embeddings: list[list[float]] = []
-    # Jina's free key allows 100K TPM; pace smaller batches instead of tripping 429.
-    batch_size = 8 if provider.name == "jina" else EMBEDDING_BATCH_SIZE
-    for start in range(0, len(chunks), batch_size):
-        batch = [child["content"] for child in chunks[start : start + batch_size]]
+    for start in range(0, len(chunks), EMBEDDING_BATCH_SIZE):
+        batch = [child["content"] for child in chunks[start : start + EMBEDDING_BATCH_SIZE]]
         embeddings.extend(await provider.embed_documents(batch))
-        if provider.name == "jina" and start + batch_size < len(chunks):
-            await asyncio.sleep(2)
     for child, vector in zip(chunks, embeddings, strict=True):
         child.update(
             {

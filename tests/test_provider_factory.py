@@ -1,8 +1,6 @@
 import pytest
 
 from app.core.config import Settings
-from app.providers.embeddings.jina import JinaEmbeddingProvider
-from app.providers.embeddings.ollama import OllamaEmbeddingProvider
 from app.providers.embeddings.opencode import OpenCodeEmbeddingProvider
 from app.providers.factory import (
     build_embedding_provider,
@@ -21,37 +19,28 @@ def settings(**overrides) -> Settings:
 def test_defaults_stay_on_local_ollama():
     current = settings()
     assert isinstance(build_llm_provider(current), OllamaProvider)
-    assert isinstance(build_embedding_provider(current), OllamaEmbeddingProvider)
 
 
-def test_cloud_providers_are_built_from_settings():
+def test_cloud_llm_is_built_from_settings():
     current = settings(
         llm_provider="gemini",
         gemini_api_key="test-key",
-        embedding_provider="jina",
-        jina_api_key="test-key",
     )
     assert isinstance(build_llm_provider(current), GeminiProvider)
-    assert isinstance(build_embedding_provider(current), JinaEmbeddingProvider)
 
 
 def test_missing_cloud_keys_fail_fast():
     with pytest.raises(RuntimeError, match="GEMINI_API_KEY"):
         build_llm_provider(settings(llm_provider="gemini", gemini_api_key=None))
-    with pytest.raises(RuntimeError, match="JINA_API_KEY"):
-        build_embedding_provider(settings(embedding_provider="jina", jina_api_key=None))
     with pytest.raises(RuntimeError, match="OPENCODE_API_KEY"):
         build_llm_provider(settings(llm_provider="opencode", opencode_api_key=None))
     with pytest.raises(RuntimeError, match="OPENCODE_API_KEY"):
-        build_embedding_provider(
-            settings(embedding_provider="opencode", opencode_api_key=None)
-        )
+        build_embedding_provider(settings(opencode_api_key=None))
 
 
 def test_opencode_providers_are_built_from_settings():
     current = settings(
         llm_provider="opencode",
-        embedding_provider="opencode",
         opencode_api_key="test-key",
     )
     llm = build_llm_provider(current)
@@ -64,6 +53,17 @@ def test_opencode_providers_are_built_from_settings():
     assert embeddings.dimensions == 768
     assert embedding_identity(current) == ("opencode", "qwen3-embedding-8b")
     assert llm.reasoning_effort is None
+
+
+def test_blank_local_embedding_dir_stays_on_opencode():
+    current = settings(
+        opencode_api_key="test-key",
+        local_embedding_dir="   ",
+    )
+    assert current.local_embedding_dir is None
+    assert current.uses_local_embeddings is False
+    assert isinstance(build_embedding_provider(current), OpenCodeEmbeddingProvider)
+    assert embedding_identity(current) == ("opencode", "qwen3-embedding-8b")
 
 
 def test_opencode_reasoning_effort_env_is_optional():

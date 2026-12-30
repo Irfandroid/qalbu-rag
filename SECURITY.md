@@ -13,7 +13,7 @@ Qalbu is an experimental portfolio project and does not currently publish a supp
   nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, and
   `Cross-Origin-Opener-Policy`. HSTS is added when the API is reached over HTTPS.
   Chat responses use `Cache-Control: no-store`.
-- **Input and abuse limits:** Pydantic caps chat messages at 500 characters,
+- **Input and abuse limits:** Pydantic caps chat messages at 1500 characters,
   request bodies are capped at 16 KiB with `413`, and the chat endpoint is
   rate-limited per client IP (IPv6 collapsed to `/64`). Client IPs come from
   `Forwarded` only when `TRUST_PROXY_HEADERS=1`, otherwise from the socket peer.

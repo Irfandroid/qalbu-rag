@@ -29,6 +29,21 @@ async def test_ollama_parses_structured_grounded_response():
 
 
 @pytest.mark.asyncio
+async def test_ollama_uses_custom_system_prompt_for_listening():
+    def handler(request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content)
+        assert payload["messages"][0]["content"] == "PROMPT KHUSUS"
+        content = json.dumps({"answer": "Kedengarannya berat.", "references": []})
+        return httpx.Response(200, json={"message": {"content": content}})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        result = await OllamaProvider(client=client).generate(
+            "hampa", "", 45, system_prompt="PROMPT KHUSUS"
+        )
+    assert result.references == []
+
+
+@pytest.mark.asyncio
 async def test_ollama_warm_up_uses_production_context_and_keep_alive():
     def handler(request: httpx.Request) -> httpx.Response:
         payload = json.loads(request.content)

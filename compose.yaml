@@ -52,6 +52,8 @@ services:
       OLLAMA_BASE_URL: http://ollama:11434
       # lighttpd appends Forwarded: for=... so rate limiting is per client, not per proxy.
       TRUST_PROXY_HEADERS: "1"
+    volumes:
+      - ./models:/service/models:ro
     expose:
       - "8000"
     depends_on:

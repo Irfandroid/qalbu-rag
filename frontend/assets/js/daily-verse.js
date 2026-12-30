@@ -1,12 +1,30 @@
-// Homepage daily verse: load the verse of the day and rotate at Jakarta midnight.
+// Daily verse card: load verse of the day, enrich with Arabic text, rotate at Jakarta midnight.
 
 const ENDPOINT = "/api/v1/dataset/verse-of-day";
+const DETAIL_ENDPOINT = "/api/v1/dataset/verses/";
 const JAKARTA_OFFSET_MS = 7 * 60 * 60 * 1000;
 const MIN_ROTATION_DELAY_MS = 1000;
 const MISSING_SURAH_NAME = /^Surah\s+\d+$/i;
 
-const state = document.querySelector("#daily-verse-state");
+const state = document.querySelector("#daily-verse");
 let rotationTimer;
+
+function icon(id) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", "/assets/icons.svg#" + id);
+  svg.append(use);
+  return svg;
+}
+
+function text(tag, className, value) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.textContent = value;
+  return node;
+}
 
 function scheduleRotation() {
   clearTimeout(rotationTimer);
@@ -36,61 +54,164 @@ function scheduleRotation() {
   );
 }
 
-function surahSuffix(name) {
-  return name && !MISSING_SURAH_NAME.test(name) ? " · " + name : "";
+function referenceLabel(data) {
+  const name =
+    data.surah_name && !MISSING_SURAH_NAME.test(data.surah_name)
+      ? data.surah_name
+      : "";
+  return (
+    "QS. " +
+    (name ? name + " " : "") +
+    "(" +
+    data.surah_number +
+    "): " +
+    data.ayah_number
+  );
 }
 
-function render(data) {
-  state.className = "daily-verse-content";
+function sourceLabel(data, detail) {
+  const status = (
+    data.source_status ||
+    detail?.source_status ||
+    ""
+  ).toLowerCase();
+  const official =
+    (status.includes("kemenag") || status.includes("kementerian agama")) &&
+    !status.includes("bukan") &&
+    !status.includes("komunitas");
+  return official ? "Terjemahan Kemenag RI" : "Terjemahan sumber";
+}
+
+function resetCard() {
+  state.className = "card daily-card";
+  if (document.body.dataset.page === "ayat") {
+    state.classList.add("daily-card-lg");
+  }
+}
+
+function render(data, detail) {
+  resetCard();
+  state.setAttribute("aria-busy", "false");
   state.replaceChildren();
 
-  const reference = document.createElement("strong");
-  reference.className = "daily-verse-reference";
-  reference.textContent =
-    "QS. " +
-    data.surah_number +
-    ":" +
-    data.ayah_number +
-    surahSuffix(data.surah_name);
+  const head = document.createElement("header");
+  head.className = "daily-head";
+  const label = document.createElement("div");
+  label.className = "daily-label";
+  const heading = text("h2", "", "Ayat Hari Ini");
+  heading.id = "daily-verse-title";
+  label.append(heading);
+  head.append(label, text("span", "daily-reference", referenceLabel(data)));
 
-  const translation = document.createElement("span");
-  translation.className = "daily-verse-translation";
-  translation.textContent = data.translation || "Terjemahan belum tersedia.";
-  translation.title = translation.textContent;
+  const arabic = text(
+    "p",
+    "arabic daily-arabic",
+    detail?.arabic_text || "Teks Arab belum tersedia pada sumber ini.",
+  );
+  arabic.lang = "ar";
+  arabic.dir = "rtl";
+
+  const translation = text(
+    "p",
+    "daily-translation",
+    data.translation || "Terjemahan belum tersedia.",
+  );
+
+  const footer = document.createElement("footer");
+  footer.className = "daily-foot";
+  const meta = document.createElement("div");
+  meta.className = "daily-foot-meta";
+  const translationLabel = sourceLabel(data, detail);
+  const sourceStatus =
+    data.source_status || detail?.source_status || "Status sumber belum tersedia";
+  meta.append(
+    text("span", "label-sm muted", translationLabel),
+    text("span", "daily-status", sourceStatus),
+  );
 
   const link = document.createElement("a");
-  link.className = "daily-verse-link";
+  link.className = "daily-link";
   link.href = data.detail_url;
-  link.textContent = "Buka ayat →";
+  link.append(
+    text("span", "", "Baca ayat dan tafsir"),
+    icon("i-arrow-right"),
+  );
+  footer.append(meta, link);
 
-  const source = document.createElement("small");
-  source.className = "daily-verse-source";
-  source.textContent = data.source_status || "Status sumber tidak tersedia";
+  state.append(head, arabic, translation);
 
-  state.append(reference, translation, link, source);
+  if (document.body.dataset.page === "ayat" && detail?.tafsir) {
+    const tafsir = document.createElement("details");
+    tafsir.className = "daily-tafsir";
+    tafsir.append(text("summary", "", "Baca tafsir sumber"));
+    tafsir.append(text("p", "", detail.tafsir));
+    state.append(tafsir);
+  }
+
+  state.append(footer);
   scheduleRotation();
 }
 
 function renderError() {
-  state.className = "daily-verse-error";
-  state.replaceChildren(
-    document.createTextNode("Ayat hari ini belum dapat dimuat."),
-  );
+  resetCard();
+  state.setAttribute("aria-busy", "false");
+  state.replaceChildren();
+
+  const head = document.createElement("header");
+  head.className = "daily-head";
+  const label = document.createElement("div");
+  label.className = "daily-label";
+  const heading = text("h2", "", "Ayat Hari Ini");
+  heading.id = "daily-verse-title";
+  label.append(heading);
+  head.append(label);
+
+  const row = document.createElement("p");
+  row.className = "daily-state";
+  row.append(document.createTextNode("Ayat hari ini belum dapat dimuat."));
   const retry = document.createElement("button");
   retry.type = "button";
-  retry.className = "daily-verse-retry";
+  retry.className = "btn btn-secondary btn-sm daily-retry";
   retry.textContent = "Coba lagi";
   retry.onclick = load;
-  state.append(retry);
+  row.append(retry);
+
+  state.append(head, row);
+}
+
+async function loadDetail(data) {
+  try {
+    const response = await fetch(
+      DETAIL_ENDPOINT + data.surah_number + "/" + data.ayah_number,
+    );
+    if (!response.ok) return null;
+    return await response.json();
+  } catch {
+    return null;
+  }
 }
 
 async function load() {
-  state.className = "daily-verse-error";
-  state.textContent = "Memuat ayat…";
+  if (!state) return;
+  resetCard();
+  state.setAttribute("aria-busy", "true");
+  state.replaceChildren();
+  const head = document.createElement("header");
+  head.className = "daily-head";
+  const label = document.createElement("div");
+  label.className = "daily-label";
+  const heading = text("h2", "", "Ayat Hari Ini");
+  heading.id = "daily-verse-title";
+  label.append(heading);
+  head.append(label);
+  state.append(head, text("p", "daily-state", "Memuat ayat…"));
+
   try {
     const response = await fetch(ENDPOINT);
     if (!response.ok) throw Error("daily verse unavailable");
-    render(await response.json());
+    const data = await response.json();
+    const detail = await loadDetail(data);
+    render(data, detail);
   } catch {
     renderError();
   }

@@ -182,3 +182,74 @@ def build_repair_query(
         "ayat, kutipan, atau kata Inggris dalam answer, hindari kalimat menggurui, buat maksimal "
         "70 kata, dan cantumkan PARENT_ID SOURCE 1."
     )
+
+
+_LISTENING_SOURCE_TERMS = (
+    "ayat",
+    "surah",
+    "tafsir",
+    "qur'an",
+    "quran",
+    "al-qur",
+    "kitab suci",
+)
+_LISTENING_EMPATHY_MARKERS = _EMPATHY_MARKERS + (
+    "kedengarannya",
+    "aku paham",
+    "kamu sedang",
+    "kamu lagi",
+)
+
+
+def assess_listening_response(
+    query: str,
+    response: QalbuResponse,
+    *,
+    max_words: int = 45,
+) -> QualityReport:
+    """Validasi jawaban pendengar tanpa sumber sebelum kategori jelas."""
+    issues: list[str] = []
+    answer = response.answer.strip()
+    text = answer.casefold()
+    if not answer:
+        issues.append("empty_answer")
+    if response.references or response.evidence:
+        issues.append("unexpected_source")
+    if any(term in text for term in _LISTENING_SOURCE_TERMS):
+        issues.append("mentions_source")
+    query_tokens = {
+        token
+        for token in re.findall(r"[a-zA-Z]+", query.casefold())
+        if len(token) >= 4 and token not in _SOURCE_STOPWORDS
+    }
+    if not any(token in text for token in query_tokens):
+        issues.append("missing_personal_detail")
+    if not any(marker in text for marker in _LISTENING_EMPATHY_MARKERS):
+        issues.append("missing_empathy")
+    if any(pattern in text for pattern in _DISMISSIVE_PATTERNS):
+        issues.append("dismissive_or_preachy")
+    if any(claim in text for claim in _UNSUPPORTED_PROMISES):
+        issues.append("unsupported_promise")
+    if re.search(r"[\u0600-\u06ff]", answer):
+        issues.append("embedded_arabic_quote")
+    if answer.count("?") != 1:
+        issues.append("missing_clarifying_question")
+    if len(answer.split()) > max_words:
+        issues.append("over_length")
+    return QualityReport(passed=not issues, issues=tuple(issues))
+
+
+def build_listening_repair_query(
+    query: str, response: QalbuResponse, report: QualityReport
+) -> str:
+    issues = ", ".join(report.issues)
+    return (
+        f"Pesan pengguna: {query}\n\n"
+        f"DRAF SEBELUMNYA GAGAL VALIDASI:\n{response.answer}\n"
+        f"MASALAH: {issues}.\n"
+        "Tulis ulang jawaban personal TANPA SUMBER dalam Bahasa Indonesia, maksimal 45 kata. "
+        "Akui kondisi pengguna dengan detail konkret dari pesannya, jangan menyebut ayat, "
+        "surah, tafsir, atau kitab suci, jangan memberi diagnosis, janji, atau saran generik, "
+        "dan ajukan tepat satu pertanyaan klarifikasi di akhir. references wajib [] "
+        "dan safety_note null."
+    )

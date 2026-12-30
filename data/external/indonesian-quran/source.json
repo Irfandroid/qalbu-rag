@@ -1,9 +1,12 @@
 {
   "dataset": "qalbu_quran_ayat_id.json",
-  "record_count": 257,
-  "sha256": "92155b2f8a157e85bac1d3baf36d404c2bf8696d9c71fa0bc41363fb76f5137b",
+  "record_count": 6236,
+  "sha256": "0649979eca2dfb02bec8121b194478513b30c55e52d1f072b78000a9ae1360cd",
   "language": "id",
-  "provided_by": "project owner",
-  "provenance_status": "unverified",
-  "usage_note": "Do not label this snapshot as official Kemenag data until source metadata is verified."
+  "provided_by": "LPMQ Kementerian Agama RI (Quran Kemenag API)",
+  "source_url": "https://quran-api.lpmqkemenag.id/alquran/data",
+  "public_api_url": "https://web-api.qurankemenag.net",
+  "fetched_at": "2026-12-26",
+  "provenance_status": "official_portal",
+  "usage_note": "Full Quran snapshot (114 surah, 6.236 ayat) from official Kemenag APIs: authenticated portal getAyat/getAyatTafsir for 1:1-54:55, public quran.kemenag.go.id API for 55:1-114:6; translation is Kemenag 2019."
 }

@@ -2,6 +2,7 @@ import asyncio
 
 import pytest
 
+from app.llm.prompts import LISTENING_SYSTEM_PROMPT
 from app.models.chat import ChatRequest, QalbuResponse, QuranReference
 from app.models.quran import QuranDocument
 from app.models.rag import RetrievalResult
@@ -71,6 +72,34 @@ class SequenceLLM:
 class FailingLLM:
     async def generate(self, query: str, context: str, max_tokens: int = 120):
         raise RuntimeError("provider down")
+
+
+class EmptyRetriever:
+    parent_k = 3
+
+    def __init__(self, repository: Repository) -> None:
+        self.repository = repository
+
+    async def search(self, query: str, request_id: str | None = None):
+        return []
+
+
+class ListeningLLM:
+    def __init__(self, responses: list[QalbuResponse]) -> None:
+        self.responses = responses
+        self.prompts: list[str | None] = []
+        self.queries: list[str] = []
+
+    async def generate(
+        self,
+        query: str,
+        context: str,
+        max_tokens: int = 120,
+        system_prompt: str | None = None,
+    ):
+        self.prompts.append(system_prompt)
+        self.queries.append(query)
+        return self.responses[len(self.prompts) - 1]
 
 
 class SlowLLM:
@@ -281,3 +310,77 @@ def test_high_distress_adds_human_support_note():
         SafetyLevel.HIGH_DISTRESS,
     )
     assert "orang tepercaya" in (response.safety_note or "")
+
+
+PERSONAL_ANSWER = (
+    "Kedengarannya kamu sedang bingung soal karier dan pilihan resign. "
+    "Bagian mana yang paling bikin kamu ragu?"
+)
+
+
+@pytest.mark.asyncio
+async def test_no_context_uses_personalised_no_source_without_citations():
+    good = QalbuResponse(
+        answer=PERSONAL_ANSWER,
+        references=[QuranReference(parent_id=SOURCE_ID)],
+    )
+    llm = ListeningLLM([good])
+    rag = build_rag(EmptyRetriever(Repository()), llm)
+
+    result = await first_response(rag, "Aku bingung soal karier, mau resign atau tidak")
+
+    assert result["mode"] == "no_source"
+    assert result["reason_code"] == "personalized_no_source"
+    assert result["references"] == []
+    assert result["evidence"] == []
+    assert "karier" in result["answer"]
+    assert result["answer"].count("?") == 1
+    assert llm.prompts == [LISTENING_SYSTEM_PROMPT]
+
+
+@pytest.mark.asyncio
+async def test_no_context_repairs_answer_that_mentions_source():
+    bad = QalbuResponse(
+        answer="Ayat tentang sabar bisa cocok dengan kariermu. Mau cerita lebih lanjut?",
+        references=[],
+    )
+    good = QalbuResponse(answer=PERSONAL_ANSWER, references=[])
+    llm = ListeningLLM([bad, good])
+    rag = build_rag(EmptyRetriever(Repository()), llm)
+
+    result = await first_response(rag, "Aku bingung soal karier, mau resign atau tidak")
+
+    assert result["reason_code"] == "personalized_no_source"
+    assert result["references"] == []
+    assert len(llm.prompts) == 2
+    assert "DRAF SEBELUMNYA GAGAL VALIDASI" in llm.queries[1]
+    assert result["answer"] == PERSONAL_ANSWER
+
+
+@pytest.mark.asyncio
+async def test_no_context_provider_failure_returns_template_without_sources():
+    rag = build_rag(EmptyRetriever(Repository()), FailingLLM())
+
+    result = await first_response(rag, "Aku bingung soal karier, mau resign atau tidak")
+
+    assert result["mode"] == "no_source"
+    assert result["reason_code"] == "no_relevant_context"
+    assert result["references"] == []
+    assert result["evidence"] == []
+    assert "belum menemukan ayat" in result["answer"]
+
+
+@pytest.mark.asyncio
+async def test_no_context_keeps_high_distress_note_without_sources():
+    answer = (
+        "Kedengarannya kamu sedang merasa putus asa sekali. "
+        "Apa yang paling membuatmu lelah belakangan ini?"
+    )
+    llm = ListeningLLM([QalbuResponse(answer=answer, references=[])])
+    rag = build_rag(EmptyRetriever(Repository()), llm)
+
+    result = await first_response(rag, "Aku putus asa")
+
+    assert result["mode"] == "no_source"
+    assert result["references"] == []
+    assert "orang tepercaya" in (result["safety_note"] or "")

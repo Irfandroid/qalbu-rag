@@ -32,7 +32,7 @@ POST /api/v1/chat
   -> require_user (opsional; 401 jika Google auth aktif)
   -> safety guardrail (lokal, tanpa network)
   -> intent routing (lokal, tanpa LLM)
-  -> embedding query (Ollama atau Jina)
+  -> embedding query (OpenCode qwen3-embedding-8b)
   -> vector search child + parent lookup (PostgreSQL/Supabase)
   -> context builder
   -> LLM (Ollama atau Gemini Interactions API)
@@ -45,17 +45,19 @@ Aturan yang tidak boleh dilanggar:
 - pesan krisis tidak pernah dikirim ke embedding, retrieval, atau LLM;
 - intent non-Quran berhenti sebelum embedding/retrieval/LLM;
 - Arab, terjemahan, tafsir, dan sitasi yang tampil di UI disalin dari row database;
-- kegagalan provider atau quality gate berakhir di fallback jujur, bukan jawaban tanpa sumber;
+- kegagalan provider atau quality gate berakhir di fallback jujur; jawaban tanpa sumber hanya
+  mode `no_source` (klarifikasi personal) dan wajib `references`/`evidence` kosong;
 - event SSE hanya membawa hasil final, bukan kandidat retrieval mentah.
 
-## 3. Konfigurasi: tiga sumbu independen
+## 3. Konfigurasi: dua sumbu independen + embedding tetap
 
-Jangan menyebut “mode lokal” dan “mode cloud” sebagai satu saklar. Tiga pilihan ini independen:
+Jangan menyebut “mode lokal” dan “mode cloud” sebagai satu saklar. LLM dan database independen;
+embedding tidak bisa dipilih dan selalu `qwen3-embedding-8b` lewat OpenCode:
 
 | Sumbu | Environment | Nilai |
 |---|---|---|
 | LLM | `LLM_PROVIDER` | `ollama`, `gemini`, atau `opencode` |
-| Embedding | `EMBEDDING_PROVIDER` | `ollama`, `jina`, atau `opencode` |
+| Embedding | `OPENCODE_API_KEY`, `OPENCODE_EMBEDDING_MODEL` | selalu `opencode`, default `qwen3-embedding-8b` |
 | Database | `DATABASE_URL` / `SUPABASE_DB_URL` | Postgres lokal atau Supabase |
 
 `SUPABASE_DB_URL` menang atas `DATABASE_URL`. Model embedding dan dimensi harus sama dengan
@@ -63,11 +65,8 @@ vector yang sudah tersimpan; satu-satunya dimensi yang didukung saat ini adalah 
 
 Kombinasi yang masuk akal:
 
-- **Lokal penuh:** Ollama + Ollama embedding + Postgres lokal.
 - **Cloud OpenCode:** `deepseek-v4.1-flash` + `qwen3-embedding-8b` + Supabase.
-- **Cloud alternatif:** Gemini + Jina + Supabase.
-- **Hybrid:** Ollama/Gemini/OpenCode untuk LLM dengan embedding lokal, Jina, atau OpenCode sesuai
-  kebutuhan.
+- **Lokal/hybrid:** LLM Ollama atau Gemini, embedding tetap OpenCode, database lokal atau Supabase.
 
 Cek provider yang benar-benar aktif lewat `GET /api/health`; jangan menebak dari isi `.env`.
 
@@ -82,7 +81,6 @@ Isi `.env` minimal:
 
 ```env
 LLM_PROVIDER=opencode
-EMBEDDING_PROVIDER=opencode
 OPENCODE_API_KEY=oc_sk_...
 OPENCODE_BASE_URL=https://opencode.ai/inference/go
 OPENCODE_MODEL=deepseek-v4.1-flash
@@ -96,8 +94,7 @@ EMBEDDING_DIMENSIONS=768
 opsional (`low`, `minimal`, dst.); kosongkan untuk default provider. Setelah mengganti model
 embedding, jalankan
 `python -m scripts.kemenag.sync --reembed --manifest data/manifests/kemenag_corpus_verses.json`.
-Alternatif lama: `LLM_PROVIDER=gemini` + `EMBEDDING_PROVIDER=jina` dengan `GEMINI_API_KEY` dan
-`JINA_API_KEY`.
+Alternatif LLM: `LLM_PROVIDER=gemini` dengan `GEMINI_API_KEY` (embedding tetap OpenCode).
 
 Jalankan:
 
@@ -109,15 +106,16 @@ Buka `http://127.0.0.1:8000/`. Jika login Google aktif, chat meminta sesi Google
 mengaktifkan login, isi `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, dan
 daftarkan redirect URI yang sama persis.
 
-### B. Lokal penuh dengan Ollama
+### B. Lokal penuh dengan Ollama (LLM)
 
 ```powershell
 docker compose -f compose.yaml -f compose.dev.yaml up -d --build
-docker compose exec ollama ollama pull embeddinggemma
 docker compose exec ollama ollama pull qwen2.5:3b-instruct
 docker compose run --rm qalbu-api python -m scripts.kemenag.sync `
   --manifest data/manifests/kemenag_corpus_verses.json
 ```
+
+Embedding tetap butuh `OPENCODE_API_KEY`; tidak ada model embedding lokal.
 
 `OLLAMA_NUM_CTX` minimal `4096` untuk system prompt + tiga sumber. Menggunakan `2048` memotong
 prompt dan membuat output rusak.
@@ -214,9 +212,9 @@ endpoint hanya karena model berubah.
 Free tier punya batas per menit dan per hari. Pipeline akan retry maksimal tiga kali, lalu
 fallback/error. Jangan menaikkan retry tanpa memahami kuota.
 
-### Jina
+### Embedding
 
-Model harus menghasilkan 768 dimensi. Mengganti `JINA_EMBEDDING_MODEL` atau provider berarti
+Model harus menghasilkan 768 dimensi. Mengganti `OPENCODE_EMBEDDING_MODEL` berarti
 seluruh corpus harus di-embed ulang. `EMBEDDING_DIMENSIONS` selain 768 ditolak oleh config.
 
 ### Supabase
@@ -262,7 +260,7 @@ di bawah waktu retrieval + generation normal tanpa mengukur.
 ## 10. Batasan yang diketahui
 
 - Kualitas jawaban dibatasi corpus 282 ayat dan kualitas metadata.
-- Model kecil/CPU bisa lambat; cloud menambah ketergantungan kuota Gemini/Jina.
+- Model kecil/CPU bisa lambat; cloud menambah ketergantungan kuota Gemini/OpenCode.
 - Gemini free tier dapat memakai input untuk peningkatan produk Google.
 - Crisis contact harus diverifikasi sebelum deployment publik.
 - Belum ada TLS di deployment IP langsung; Render/Supabase sudah TLS.
@@ -277,7 +275,7 @@ app/api/                    HTTP routes, auth, dataset, health
 app/core/                   config, auth signing, cache, rate limit, logging
 app/safety/                 deterministic guardrails
 app/rag/                    pipeline, retrieval, context, responses, quality
-app/providers/              Ollama/Gemini/Jina adapters + factory
+app/providers/              Ollama/Gemini/OpenCode adapters + factory
 app/database/               asyncpg pool, vector search, parent lookup
 app/quran/                  corpus catalog, themes, repository interface
 app/models/                 Pydantic contracts

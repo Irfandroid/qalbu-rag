@@ -9,9 +9,10 @@ const NETWORK_ERROR_MESSAGE =
   "Koneksi ke Qalbu terputus. Periksa jaringan lalu coba lagi.";
 const GENERIC_ERROR_MESSAGE = "Terjadi kendala. Coba lagi.";
 const EMPTY_RESULT_MESSAGE = "Refleksi belum tersedia. Coba lagi.";
-const MAX_CHARS = 500;
+const MAX_CHARS = 1500;
 const MAX_HISTORY_MESSAGES = 6;
-const MAX_HISTORY_CHARS = 600;
+const MAX_HISTORY_CHARS = 1500;
+const DRAFT_KEY = "qalbu.reflection-draft.v1";
 
 const form = document.querySelector("#chat-form");
 const message = document.querySelector("#message");
@@ -19,6 +20,7 @@ const send = document.querySelector("#send");
 const result = document.querySelector("#result");
 const conversation = document.querySelector("#conversation");
 const charCount = document.querySelector("#char-count");
+const newChatButtons = document.querySelectorAll("#new-chat, #new-chat-sidebar");
 
 let lastMessage = "";
 let submitting = false;
@@ -81,6 +83,11 @@ function handleStreamEvent(event, data, markSettled) {
 async function submit(value) {
   const text = (value || message.value).trim();
   if (!text) return;
+  try {
+    sessionStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Draft handoff is optional.
+  }
 
   let settled = false;
   const markSettled = () => {
@@ -92,6 +99,7 @@ async function submit(value) {
   resizeComposer();
   submitting = true;
   form.dataset.busy = "true";
+  newChatButtons.forEach((button) => (button.disabled = true));
   updateComposerState();
   renderer.addUser(text);
   renderer.showLoading();
@@ -126,8 +134,9 @@ async function submit(value) {
   } finally {
     submitting = false;
     delete form.dataset.busy;
+    newChatButtons.forEach((button) => (button.disabled = false));
     updateComposerState();
-    message.focus();
+    if (!document.activeElement?.closest?.(".bubble.crisis")) message.focus();
   }
 }
 
@@ -141,7 +150,7 @@ message.addEventListener("input", () => {
   updateComposerState();
 });
 message.addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && !event.shiftKey) {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
     event.preventDefault();
     if (!send.disabled) submit();
   }
@@ -149,12 +158,24 @@ message.addEventListener("keydown", (event) => {
 
 document.querySelectorAll(".suggestion").forEach((button) => {
   button.addEventListener("click", () => {
-    message.value = button.textContent;
+    const text = button.textContent.trim();
+    message.value = text;
     resizeComposer();
     updateComposerState();
-    message.focus();
+    submit(text);
   });
 });
 
+let autoSendDraft = false;
+try {
+  const draft = sessionStorage.getItem(DRAFT_KEY);
+  if (draft) message.value = draft;
+  autoSendDraft =
+    new URLSearchParams(window.location.search).get("autosend") === "1" && !!draft;
+} catch {
+  // Draft handoff is optional; the composer still works without storage.
+}
+
 resizeComposer();
 updateComposerState();
+if (autoSendDraft) submit(message.value);

@@ -264,6 +264,12 @@ async def evaluate_model(
             outcome = "gate_violation" if violations else "grounded_ok"
         elif event_kind == "response" and payload.get("mode") == "sources_only":
             outcome = "fallback_sources_only"
+        elif event_kind == "response" and payload.get("mode") == "no_source":
+            if payload.get("references") or payload.get("evidence"):
+                violations.append("source_in_no_source")
+                outcome = "gate_violation"
+            else:
+                outcome = "no_source_personalized"
         else:
             violations.append(f"unexpected_event:{event_kind}:{payload.get('mode')}")
             outcome = "unexpected_mode"

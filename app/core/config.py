@@ -1,7 +1,7 @@
 """Runtime configuration.
 
-LLM, embedding, and database choices are independent environment axes. A
-"local" or "cloud" deployment is just one combination, not a separate mode.
+LLM and database choices are independent environment axes; embeddings are
+always OpenCode `qwen3-embedding-8b` so stored pgvector rows stay compatible.
 """
 
 from functools import lru_cache
@@ -20,21 +20,19 @@ class Settings(BaseSettings):
     supabase_db_url: str | None = None
     database_ssl: bool = False
     llm_provider: Literal["ollama", "gemini", "opencode"] = "ollama"
-    embedding_provider: Literal["ollama", "jina", "opencode"] = "ollama"
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "qwen2.5:3b-instruct"
-    ollama_embedding_model: str = "embeddinggemma"
     ollama_num_ctx: int = 4096
     ollama_keep_alive: str = "30m"
     ollama_warmup: bool = True
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-3.5-flash-lite"
-    jina_api_key: str | None = None
-    jina_embedding_model: str = "jina-embeddings-v5-text-small"
     opencode_api_key: str | None = None
     opencode_base_url: str = "https://opencode.ai/inference"
     opencode_model: str = "deepseek-v4.1-flash"
     opencode_embedding_model: str = "qwen3-embedding-8b"
+    local_embedding_model: str = "qalbu-e5-base-v1"
+    local_embedding_dir: str | None = None
     opencode_reasoning_effort: str | None = None
     quran_corpus: str = Field(
         default="qalbu-kemenag-v1",
@@ -49,6 +47,7 @@ class Settings(BaseSettings):
     min_retrieval_score: float = 0.32
     top_k_retrieval: int = 15
     retrieval_parent_k: int = 4
+    retrieval_mode: Literal["vector", "hybrid"] = "hybrid"
     max_context_tokens: int = 1800
     request_timeout_seconds: float = 240
     chat_rate_limit_per_minute: int = 10
@@ -65,6 +64,13 @@ class Settings(BaseSettings):
     telegram_bot_token: str | None = None
     telegram_allowed_chat_ids: str | None = None
     log_level: str = "INFO"
+
+    @field_validator("local_embedding_dir", mode="before")
+    @classmethod
+    def blank_local_embedding_dir_is_unset(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
     @field_validator("opencode_reasoning_effort", mode="before")
     @classmethod
@@ -97,6 +103,10 @@ class Settings(BaseSettings):
         if self.session_secret and len(self.session_secret) < 32:
             raise ValueError("SESSION_SECRET must be at least 32 characters.")
         return self
+
+    @property
+    def uses_local_embeddings(self) -> bool:
+        return bool(self.local_embedding_dir)
 
     @property
     def database_dsn(self) -> str | None:

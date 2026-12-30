@@ -35,7 +35,7 @@ function avatar() {
 function verseRange(reference) {
   return reference.ayah_start === reference.ayah_end
     ? "Ayat " + reference.ayah_start
-    : "Ayat " + reference.ayah_start + "–" + reference.ayah_end;
+    : "Ayat " + reference.ayah_start + "-" + reference.ayah_end;
 }
 
 function buildReference(reference) {
@@ -55,7 +55,7 @@ function buildEvidence(source) {
     source.surah_number +
       ":" +
       source.ayah_start +
-      (source.ayah_end !== source.ayah_start ? "–" + source.ayah_end : ""),
+      (source.ayah_end !== source.ayah_start ? "-" + source.ayah_end : ""),
   );
   head.append(name, ayah);
 
@@ -95,15 +95,17 @@ function buildSources(data) {
   const references = data.references || [];
   const evidence = data.evidence || [];
   const section = element("section", "references");
-  const why = element("details", "why-source");
-  why.append(
-    element("summary", "", "Mengapa sumber ini muncul?"),
-    element("p", "", WHY_SOURCE),
-  );
-  section.append(
-    element("div", "references-title", "Ayat dan tafsir untuk direnungkan"),
-    why,
-  );
+  if (references.length || evidence.length) {
+    const why = element("details", "why-source");
+    why.append(
+      element("summary", "", "Mengapa sumber ini muncul?"),
+      element("p", "", WHY_SOURCE),
+    );
+    section.append(
+      element("div", "references-title", "Ayat dan tafsir untuk direnungkan"),
+      why,
+    );
+  }
 
   if (!evidence.length) {
     for (const reference of references)
@@ -144,7 +146,7 @@ export function createChatRenderer({ result, conversation, onRetry }) {
   function addUser(text) {
     const item = buildMessageRow("user");
     const bubble = element("div", "bubble");
-    bubble.append(element("p", "", text), element("small", "meta", "KAMU"));
+    bubble.append(element("p", "", text), element("small", "meta", "Refleksimu"));
     item.append(bubble);
     result.before(item);
     scrollToLatest();
@@ -177,6 +179,7 @@ export function createChatRenderer({ result, conversation, onRetry }) {
   function renderResponse(data) {
     clearPending();
     const isFallback = FALLBACK_PATTERN.test(data.answer || "");
+
     const hasSources =
       (data.references || []).length > 0 ||
       (data.evidence || []).length > 0 ||
@@ -192,23 +195,7 @@ export function createChatRenderer({ result, conversation, onRetry }) {
       ),
       element("p", "reflection-text", data.answer || ""),
     );
-    if (!isFallback) {
-      bubble.append(
-        element(
-          "small",
-          "meta reflection-attribution",
-          "Refleksi AI · sumber ditampilkan di bawah",
-        ),
-      );
-    }
     if (hasSources) bubble.append(buildSources(data));
-    bubble.append(
-      element(
-        "small",
-        "meta",
-        isFallback ? "QALBU · SUMBER SAJA" : "QALBU · SUMBER TERSEDIA DI ATAS",
-      ),
-    );
     item.append(avatar(), bubble);
     result.before(item);
     scrollToLatest();

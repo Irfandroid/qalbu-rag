@@ -3,21 +3,148 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#173A31">
+  <meta name="theme-color" content="#183D32">
+  <meta name="google" content="notranslate">
   <title>Detail Ayat · Qalbu</title>
   <link rel="icon" href="/assets/logo-64.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/logo-180.png">
   <link rel="stylesheet" href="/assets/css/tokens.css">
+  <link rel="stylesheet" href="/assets/css/app.css">
   <link rel="stylesheet" href="/assets/css/verse.css">
+  <script type="module" src="/assets/js/theme.js"></script>
 </head>
-<body>
+<body data-page="ayat-detail">
   <a class="skip-link" href="#main-content">Lewati ke detail ayat</a>
-  <main class="shell" id="main-content" tabindex="-1">
-    <nav class="topbar" aria-label="Navigasi utama"><a class="brand" href="/"><img class="mark" src="/assets/logo-64.png" alt="" width="34" height="34">Qalbu</a><a class="back" href="/dataset">← Kembali ke katalog</a></nav>
-    <header class="hero"><p class="eyebrow">Detail Ayat</p><h1 id="title">Memuat ayat…</h1><p>Data ditampilkan dari corpus aktif Qalbu dan provenance sumber yang tersedia.</p></header>
-    <div class="status" id="status" role="status" aria-live="polite">Memuat detail ayat…</div>
-    <article class="verse-card" id="verse-card" hidden></article>
-  </main>
+  <div class="app-shell" id="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Navigasi Qalbu">
+      <button class="sidebar-close" id="sidebar-close" type="button" aria-label="Tutup navigasi">
+        <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-close"></use></svg>
+        <span>Tutup</span>
+      </button>
+      <div class="sidebar-top">
+        <a class="brand" href="/" aria-label="Qalbu, beranda">
+          <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="/assets/icons.svg#i-leaf"></use></svg></span>
+          <span class="brand-copy">
+            <span class="brand-name">Qalbu</span>
+            <span class="brand-sub">Ruang Refleksi</span>
+          </span>
+        </a>
+        <a class="btn btn-primary btn-block" href="/chat?new=1">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-edit"></use></svg>
+          <span>Sesi Refleksi Baru</span>
+        </a>
+        <nav class="nav" aria-label="Navigasi utama">
+          <a class="nav-link" href="/">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-home"></use></svg>
+            <span>Beranda</span>
+          </a>
+          <a class="nav-link" href="/chat">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-forum"></use></svg>
+            <span>Sesi Refleksi</span>
+          </a>
+          <a class="nav-link" href="/ayat" aria-current="page">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-book"></use></svg>
+            <span>Ayat Hari Ini</span>
+          </a>
+          <a class="nav-link" href="/riwayat">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-history"></use></svg>
+            <span>Riwayat Refleksi</span>
+          </a>
+          <a class="nav-link" href="/pengaturan">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-settings"></use></svg>
+            <span>Pengaturan</span>
+          </a>
+        </nav>
+        <section class="sidebar-recent" aria-labelledby="recent-title">
+          <h2 class="sidebar-section-label" id="recent-title">Refleksi terakhir</h2>
+          <div id="history-list" class="history-list">
+            <p class="sidebar-empty">Belum ada refleksi tersimpan.</p>
+          </div>
+        </section>
+      </div>
+      <div class="sidebar-footer">
+        <div class="privacy-badge">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-lock"></use></svg>
+          <span>Riwayat lokal di browser</span>
+        </div>
+        <a class="account-link" href="/pengaturan" aria-label="Akun dan pengaturan">
+          <span class="account-avatar" data-account-initials>Q</span>
+          <span class="account-copy">
+            <span class="account-name" data-account-name>Tamu</span>
+            <span class="account-sub" data-account-status>Akun belum terhubung</span>
+          </span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="content-shell" id="main-content" tabindex="-1">
+      <header class="mobile-topbar">
+        <a class="brand" href="/" aria-label="Qalbu, beranda">
+          <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="/assets/icons.svg#i-leaf"></use></svg></span>
+          <span class="brand-name">Qalbu</span>
+        </a>
+        <div class="mobile-topbar-actions">
+          <span class="privacy-chip">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-lock"></use></svg>
+            <span>Riwayat lokal</span>
+          </span>
+          <button class="icon-btn" id="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Buka navigasi">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-menu"></use></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="main-inner">
+          <header class="row-between">
+            <a class="btn btn-ghost" href="/ayat">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-arrow-left"></use></svg>
+              <span>Kembali ke Ayat Hari Ini</span>
+            </a>
+            <a class="btn btn-secondary btn-sm" href="/dataset">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-book"></use></svg>
+              <span>Katalog ayat</span>
+            </a>
+          </header>
+
+          <header class="page-header">
+            <p class="eyebrow">Sumber ayat</p>
+            <h1 class="headline-lg" id="title">Detail Ayat</h1>
+            <p class="body-md muted max-prose">Teks Arab, terjemahan, dan tafsir ditampilkan dari corpus aktif Qalbu beserta provenance sumber yang tersedia.</p>
+          </header>
+
+          <div class="status" id="status" role="status" aria-live="polite">Memuat detail ayat…</div>
+          <article class="verse-detail" id="verse-card" hidden></article>
+        </div>
+      </main>
+
+      <nav class="mobile-bottom-nav" aria-label="Navigasi bawah">
+        <a class="mobile-nav-link" href="/">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-home"></use></svg>
+          <span>Beranda</span>
+        </a>
+        <a class="mobile-nav-link" href="/chat">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-forum"></use></svg>
+          <span>Refleksi</span>
+        </a>
+        <a class="mobile-nav-link" href="/ayat" aria-current="page">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-book"></use></svg>
+          <span>Ayat</span>
+        </a>
+        <a class="mobile-nav-link" href="/riwayat">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-history"></use></svg>
+          <span>Riwayat</span>
+        </a>
+      </nav>
+    </div>
+  </div>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+  <div class="toast" id="verse-toast" role="status" hidden></div>
+
   <script type="module" src="/assets/js/verse.js"></script>
+  <script type="module" src="/assets/js/recent-history.js"></script>
+  <script type="module" src="/assets/js/sidebar.js"></script>
+  <script type="module" src="/assets/js/auth.js"></script>
 </body>
 </html>
