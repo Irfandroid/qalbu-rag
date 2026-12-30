@@ -8,13 +8,16 @@ sequenceDiagram
     participant L as LLM provider
     participant V as Validator + quality gate
     B->>API: POST message + history
-    API->>API: auth, Pydantic, rate limit
+    API->>API: auth dependency + Pydantic ChatRequest
     API->>S: check(message)
     alt IMMEDIATE_DANGER
         S-->>API: level immediate_danger
+        Note over API: rate limit dilewati untuk krisis
         API-->>B: SSE event crisis + done
     else aman
         S-->>API: level normal/distress/high_distress
+        API->>API: rate limit per IP
+        Note over API: stream_events cek safety lagi
         API->>R: classify_intent(message)
         alt non-grounded
             R-->>API: requires_quran false

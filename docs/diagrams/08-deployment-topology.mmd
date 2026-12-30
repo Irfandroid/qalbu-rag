@@ -23,5 +23,5 @@ flowchart LR
     RAG --> OL
     RAG --> GM
     LOCAL["Compose lokal<br/>Postgres + Ollama"] -.-> PG
-    CLOUD["Render / Koyeb / HF Spaces"] -.-> API
-    VERCEL["qalbu-vercel<br/>Vercel function ASGI"] -.-> API
+    CLOUD["Render / Koyeb / HF Spaces / VPS"] -.-> API
+    VERCEL["Repo terpisah qalbu-vercel<br/>entrypoint tool.vercel = app.main:app"] -.-> API
