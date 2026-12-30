@@ -1,7 +1,11 @@
 """Streamlit client for the Qalbu FastAPI RAG backend.
 
-Streamlit Community Cloud cannot host the FastAPI backend; this is a thin UI
-that calls a deployed Qalbu API (``QALBU_API_URL``).
+Two deployment modes:
+
+- External backend: set ``QALBU_API_URL`` to a running Qalbu API.
+- Embedded backend: when ``QALBU_API_URL`` is unset, this process starts the
+  repository's FastAPI app on localhost and talks to it over HTTP. That lets
+  Streamlit Community Cloud run the whole Qalbu demo without a second host.
 """
 
 from __future__ import annotations
@@ -9,15 +13,33 @@ from __future__ import annotations
 import html
 import json
 import os
+import sys
+import threading
+import time
 from collections.abc import Iterable, Iterator
+from pathlib import Path
 from typing import Any
 
 import httpx
 import streamlit as st
 
-DEFAULT_API_URL = "http://127.0.0.1:8000"
 MAX_HISTORY_MESSAGES = 6
 REQUEST_TIMEOUT = 90.0
+EMBEDDED_PORT = "8765"
+BACKEND_DEFAULTS = {
+    "APP_ENV": "production",
+    "LLM_PROVIDER": "opencode",
+    "EMBEDDING_PROVIDER": "opencode",
+    "OPENCODE_BASE_URL": "https://opencode.ai/inference/go",
+    "OPENCODE_MODEL": "qwen3.8-flash",
+    "OPENCODE_EMBEDDING_MODEL": "qwen3-embedding-8b",
+    "EMBEDDING_DIMENSIONS": "768",
+    "QALBU_CORPUS": "qalbu-kemenag-v1",
+    "QALBU_PROFILE": "streamlit",
+    "REQUEST_TIMEOUT_SECONDS": "240",
+    "OLLAMA_WARMUP": "0",
+    "QALBU_EMBEDDED_PORT": EMBEDDED_PORT,
+}
 
 
 def _secret(key: str) -> str | None:
@@ -29,8 +51,62 @@ def _secret(key: str) -> str | None:
     return value or None
 
 
+def _sync_secrets_to_env() -> None:
+    """Expose Streamlit secrets as environment variables for the embedded app."""
+    try:
+        secrets = st.secrets
+        for key in secrets:
+            value = secrets[key]
+            if isinstance(value, (str, int, float, bool)):
+                os.environ.setdefault(key, str(value))
+    except Exception:
+        pass
+    for key, value in BACKEND_DEFAULTS.items():
+        os.environ.setdefault(key, value)
+
+
+def _start_backend() -> str:
+    """Start the repository's FastAPI app in a daemon thread on localhost."""
+    root = Path(__file__).resolve().parents[2]
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+
+    import uvicorn
+
+    from app.main import app
+
+    port = int(os.getenv("QALBU_EMBEDDED_PORT", EMBEDDED_PORT))
+    config = uvicorn.Config(
+        app,
+        host="127.0.0.1",
+        port=port,
+        log_level="warning",
+        access_log=False,
+    )
+    server = uvicorn.Server(config)
+    thread = threading.Thread(target=server.run, name="qalbu-api", daemon=True)
+    thread.start()
+
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        if server.started:
+            return f"http://127.0.0.1:{port}"
+        if not thread.is_alive():
+            break
+        time.sleep(0.1)
+    raise RuntimeError("Backend Qalbu gagal dimulai.")
+
+
+@st.cache_resource(show_spinner=False)
+def _embedded_backend_url() -> str:
+    return _start_backend()
+
+
 def _api_url() -> str:
-    return (_secret("QALBU_API_URL") or DEFAULT_API_URL).rstrip("/")
+    external = _secret("QALBU_API_URL")
+    if external:
+        return external.rstrip("/")
+    return _embedded_backend_url()
 
 
 def _parse_sse(lines: Iterable[str]) -> Iterator[tuple[str, dict[str, Any]]]:
@@ -108,7 +184,7 @@ def _render_response(payload: dict[str, Any]) -> None:
                 start = source.get("ayah_start")
                 end = source.get("ayah_end")
                 ayah = f"{start}" if start == end else f"{start}-{end}"
-                st.markdown(f"**{surah} · Ayat {html.escape(str(ayah))}**")
+                st.markdown(f"**{surah} - Ayat {html.escape(str(ayah))}**")
                 arabic = source.get("arabic_text")
                 if arabic:
                     st.markdown(
@@ -154,9 +230,14 @@ def _render_stored(item: dict[str, Any]) -> None:
 
 def main() -> None:
     st.set_page_config(page_title="Qalbu", page_icon=":book:", layout="centered")
+    _sync_secrets_to_env()
     st.title("Qalbu")
     st.caption("Refleksi berbasis ayat Al-Qur'an. Jawaban dapat keliru; sumber selalu ditampilkan.")
-    url = _api_url()
+    try:
+        url = _api_url()
+    except RuntimeError as exc:
+        st.error(str(exc))
+        return
 
     if "messages" not in st.session_state:
         st.session_state.messages = []

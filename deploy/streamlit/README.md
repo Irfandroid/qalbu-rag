@@ -1,14 +1,41 @@
-# Streamlit deployment (thin client)
+# Streamlit deployment
 
-Streamlit Community Cloud hosts Streamlit scripts only. It cannot run the
-`qalbu-rag` FastAPI server, Postgres/pgvector, or the Ollama/OpenCode providers.
-This directory contains a thin Streamlit UI that calls an already deployed
-Qalbu API over HTTP.
+This directory contains the Streamlit UI for Qalbu. It supports two modes.
+
+## Mode A: external Qalbu API (thin client)
+
+Set `QALBU_API_URL` to a deployed FastAPI backend. Streamlit calls
+`POST /api/v1/chat` over SSE.
+
+## Mode B: embedded backend (default on Streamlit Community Cloud)
+
+When `QALBU_API_URL` is unset, the Streamlit process starts the repository's
+FastAPI app on `127.0.0.1` in a background thread and calls it locally. This
+lets Streamlit Community Cloud run the full Qalbu demo without a separate
+backend host.
+
+Secrets required in Streamlit Cloud **Advanced settings -> Secrets**:
+
+```toml
+SUPABASE_DB_URL = "postgresql://..."
+OPENCODE_API_KEY = "oc_sk_..."
+```
+
+Non-secret defaults are applied by `streamlit_app.py`: OpenCode LLM/embedding
+providers, `qwen3-embedding-8b` 768 dimensions, corpus `qalbu-kemenag-v1`, and
+open chat without Google login.
 
 ## Run locally
 
 ```powershell
 pip install -r deploy/streamlit/requirements.txt
+# set SUPABASE_DB_URL and OPENCODE_API_KEY, or use the repo .env
+streamlit run deploy/streamlit/streamlit_app.py
+```
+
+To use an external backend instead, set `QALBU_API_URL`:
+
+```powershell
 $env:QALBU_API_URL = "http://127.0.0.1:8000"
 streamlit run deploy/streamlit/streamlit_app.py
 ```
@@ -16,25 +43,18 @@ streamlit run deploy/streamlit/streamlit_app.py
 ## Deploy to Streamlit Community Cloud
 
 1. Push this repository to GitHub.
-2. Go to <https://share.streamlit.io>, sign in with GitHub, click **New app**.
-3. Repository: `Irfandroid/qalbu-rag`. Main file path:
+2. Go to <https://share.streamlit.io>, sign in with GitHub, click **Create app**.
+3. Repository: `Irfandroid/qalbu-rag`. Branch: `main`. Main file path:
    `deploy/streamlit/streamlit_app.py`.
-4. In **Advanced settings → Secrets**, add:
-
-   ```toml
-   QALBU_API_URL = "https://<owner>-qalbu-rag.hf.space"
-   ```
-
-5. Deploy. Streamlit Cloud reads `deploy/streamlit/requirements.txt` first
-   because it sits next to the entrypoint file, so the backend dependencies in
-   the repository root are not installed.
+4. Open **Advanced settings -> Secrets** and add the two secrets above.
+5. Deploy. Streamlit Cloud uses `deploy/streamlit/requirements.txt` because it
+   sits next to the entrypoint file.
 
 ## Caveats
 
-- The backend must be reachable from the public internet; `127.0.0.1` will not
-  work on Streamlit Cloud.
-- If the backend enables Google sign-in, `/api/v1/chat` returns 401 unless you
-  add a `QALBU_SESSION_COOKIE` secret containing a valid `qalbu_session` value.
-  Cookies expire, so the durable fix is to disable Google sign-in on the backend
-  or run the Streamlit client against an unauthenticated backend.
-- Streamlit Cloud's free tier sleeps on idle; the backend is not hosted here.
+- Embedded mode keeps one process and sleeps on idle like any free Streamlit app.
+- FastAPI and Streamlit share CPU/RAM; this is a demo deployment, not a
+  high-throughput API host.
+- Chat rate limiting stays in memory and resets when the app sleeps.
+- If Google login is enabled in a separate backend, add a `QALBU_SESSION_COOKIE`
+  secret with a valid `qalbu_session` value. Embedded mode leaves login off.
