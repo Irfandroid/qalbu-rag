@@ -49,6 +49,21 @@ class PostgresQuranRepository:
         )
         return [RetrievalResult.model_validate(dict(row)) for row in rows]
 
+    async def match_hadiths(
+        self, embedding: list[float], top_k: int = 3, language: str = "id"
+    ) -> list[dict[str, Any]]:
+        rows = await self.pool.fetch(
+            """
+            select id, hadith_id, title, hadeeth, explanation, grade,
+                   attribution, source_url, score::float8 as score
+            from public.match_islamhouse_hadiths($1::vector, $2, $3)
+            """,
+            vector_literal(embedding),
+            top_k,
+            language,
+        )
+        return [dict(row) for row in rows]
+
     async def get_documents(self, ids: list[str]) -> list[QuranDocument]:
         if not ids:
             return []

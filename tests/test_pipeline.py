@@ -371,6 +371,42 @@ async def test_no_context_provider_failure_returns_template_without_sources():
 
 
 @pytest.mark.asyncio
+async def test_hadith_query_returns_exact_hadeethenc_text_without_llm():
+    class FakeEmbeddings:
+        async def embed_query(self, text: str) -> list[float]:
+            return [0.1, 0.2, 0.3]
+
+    class HadithRepository(Repository):
+        async def match_hadiths(self, embedding, top_k=3, language="id"):
+            assert language == "id"
+            return [
+                {
+                    "hadith_id": "66535",
+                    "title": "Judul hadis",
+                    "hadeeth": "Teks hadis persis dari API.",
+                    "explanation": "Penjelasan persis.",
+                    "grade": "Hadis sahih.",
+                    "attribution": "Riwayat sahih.",
+                    "source_url": "https://hadeethenc.com/id/browse/hadith/66535",
+                    "score": 0.9,
+                }
+            ]
+
+    class HadithRetriever(VectorRetriever):
+        embeddings = FakeEmbeddings()
+
+    rag = build_rag(HadithRetriever(HadithRepository()), FailingLLM())
+
+    result = await first_response(rag, "Apa hadis tentang sabar?")
+
+    assert result["mode"] == "hadith"
+    assert result["references"] == []
+    assert result["hadiths"][0]["text"] == "Teks hadis persis dari API."
+    assert result["hadiths"][0]["source_status"] == "Sumber: HadeethEnc.com"
+    assert result["hadiths"][0]["source_url"].endswith("/66535")
+
+
+@pytest.mark.asyncio
 async def test_no_context_keeps_high_distress_note_without_sources():
     answer = (
         "Kedengarannya kamu sedang merasa putus asa sekali. "

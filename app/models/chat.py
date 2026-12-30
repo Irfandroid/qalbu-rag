@@ -40,6 +40,18 @@ class QuranEvidence(QuranReference):
     themes: list[str] = Field(default_factory=list)
 
 
+class HadithEvidence(BaseModel):
+    hadith_id: str
+    title: str | None = None
+    text: str
+    explanation: str | None = None
+    grade: str | None = None
+    attribution: str | None = None
+    source_url: str | None = None
+    source_status: str = "Sumber: HadeethEnc.com"
+    language: str = "id"
+
+
 class QalbuDraft(BaseModel):
     answer: str
     references: list[QuranReference]
@@ -48,8 +60,14 @@ class QalbuDraft(BaseModel):
 
 class QalbuResponse(QalbuDraft):
     evidence: list[QuranEvidence] = Field(default_factory=list)
+    hadiths: list[HadithEvidence] = Field(default_factory=list)
     mode: Literal[
-        "grounded_reflection", "sources_only", "scope_limit", "crisis", "no_source"
+        "grounded_reflection",
+        "sources_only",
+        "scope_limit",
+        "crisis",
+        "no_source",
+        "hadith",
     ] = "grounded_reflection"
     reason_code: str | None = None
 

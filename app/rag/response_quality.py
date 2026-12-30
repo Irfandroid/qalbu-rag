@@ -148,6 +148,19 @@ def assess_contextual_response(
 
     if any(claim in answer for claim in _UNSUPPORTED_PROMISES):
         issues.append("unsupported_promise")
+    if any(document.metadata.get("islamhouse_source") for document in documents) and any(
+        phrase in answer
+        for phrase in (
+            "dengan kata lain",
+            "diringkas",
+            "meringkas",
+            "menjelaskan bahwa",
+            "maksud ayat",
+            "maksud hadis",
+            "artinya",
+        )
+    ):
+        issues.append("islamhouse_rewrite")
     if "remembrance" in answer:
         issues.append("mixed_language")
     if "ditepiskan" in answer:

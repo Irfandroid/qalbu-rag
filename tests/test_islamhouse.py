@@ -1,8 +1,12 @@
+import httpx
+
+from app.models.chat import QalbuResponse
 from app.models.quran import QuranDocument
 from app.rag.citation_validator import source_status, translation_name
 from app.rag.context_builder import build_context
+from app.rag.response_quality import assess_contextual_response
 from scripts.islamhouse.hadeethenc import normalize_hadith
-from scripts.islamhouse.quranenc import build_rows
+from scripts.islamhouse.quranenc import build_rows, check_latest, report_note
 
 TRANSLATION = {
     "key": "indonesian_affairs",
@@ -84,6 +88,67 @@ def test_hadeethenc_normalization_keeps_exact_text_and_attribution():
     assert row["metadata"]["source_attribution"] == "Sumber: HadeethEnc.com"
     assert row["metadata"]["source_provider"] == "hadeethenc"
     assert row["source_url"] == "https://hadeethenc.com/id/browse/hadith/66535"
+
+
+def test_quranenc_report_note_posts_to_official_endpoint():
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.method == "POST"
+        assert request.url.path == "/api/v1/translations/note"
+        body = request.content.decode()
+        assert '"translation_key":"indonesian_affairs"' in body
+        assert '"sura":1' in body and '"aya":1' in body
+        return httpx.Response(201, json={"status": 1})
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        result = report_note("indonesian_affairs", 1, 1, "catatan", client=client)
+    assert result == {"status": 1}
+
+
+def test_quranenc_check_latest_reads_translation_version():
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/api/v1/translations/list/id"
+        return httpx.Response(
+            200,
+            json={
+                "translations": [
+                    {
+                        "key": "indonesian_affairs",
+                        "title": "Indonesian Translation - Ministry of Religious Affairs",
+                        "version": "1.0.2",
+                        "last_update": 1,
+                    }
+                ]
+            },
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        result = check_latest("indonesian_affairs", client=client)
+    assert result["version"] == "1.0.2"
+
+
+def test_islamhouse_answer_rejects_rewrite_phrase():
+    source = QuranDocument(
+        id="qalbu-quranenc-id-v1-001-001",
+        surah_number=1,
+        surah_name="Al-Fatihah",
+        ayah_start=1,
+        ayah_end=1,
+        translation="Teks terjemahan persis.",
+        source={"quran": "QuranEnc.com", "translation": TRANSLATION["title"]},
+        metadata={
+            "source_provider": "quranenc",
+            "source_authority": "QuranEnc.com",
+            "translation_name": TRANSLATION["title"],
+            "translation_version": "1.0.1",
+            "islamhouse_source": True,
+        },
+    )
+    response = QalbuResponse(
+        answer="Dengan kata lain, teks terjemahan persis ini bermakna kasih sayang.",
+        references=[],
+    )
+    report = assess_contextual_response("aku sedih", response, [source], max_tokens=72)
+    assert "islamhouse_rewrite" in report.issues
 
 
 def test_hadeethenc_source_status():

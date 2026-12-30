@@ -3,16 +3,15 @@
 import re
 import unicodedata
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 
 from app.api.dependencies import (
+    get_active_catalog,
     get_daily_verse_document,
-    get_dataset_child_counts,
     get_dataset_document,
 )
-from app.core.config import get_settings
 from app.models.quran import QuranDocument
-from app.quran.catalog import CORPUS, build_catalog, daily_date_in_timezone
+from app.quran.catalog import daily_date_in_timezone
 from app.rag.citation_validator import source_status
 
 router = APIRouter(tags=["dataset"])
@@ -62,22 +61,12 @@ async def dataset_verse_detail(
 
 
 @router.get("/api/v1/dataset/verses")
-def list_dataset_verses(
+async def list_dataset_verses(
     search: str | None = Query(default=None, max_length=100),
     surah: int | None = Query(default=None, ge=1, le=114),
     category: str | None = Query(default=None, max_length=80),
-    child_counts: dict[str, int] | None = Depends(get_dataset_child_counts),  # noqa: B008
+    catalog: dict = Depends(get_active_catalog),  # noqa: B008
 ) -> dict:
-    settings = get_settings()
-    if settings.quran_corpus != CORPUS:
-        raise HTTPException(
-            status_code=503,
-            detail={
-                "code": "DATASET_CATALOG_UNAVAILABLE",
-                "message": f"Dataset catalog requires active corpus {CORPUS}.",
-            },
-        )
-    catalog = build_catalog(child_counts)
     normalized_search = _search_key(search or "")
     verses = [
         verse

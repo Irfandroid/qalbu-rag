@@ -7,12 +7,13 @@ reaches an external provider before the safety gate and intent router agree.
 
 import asyncio
 import logging
+import re
 import time
 from collections.abc import AsyncIterator, Sequence
 from typing import Any
 
 from app.llm.prompts import LISTENING_SYSTEM_PROMPT
-from app.models.chat import ChatHistoryItem, ChatRequest, QalbuResponse
+from app.models.chat import ChatHistoryItem, ChatRequest, HadithEvidence, QalbuResponse
 from app.models.quran import QuranDocument
 from app.models.rag import RetrievalResult
 from app.providers.llm.base import LLMProvider
@@ -49,6 +50,13 @@ MAX_HISTORY_SNIPPET = 300
 
 def _snippet(content: str) -> str:
     return content if len(content) <= MAX_HISTORY_SNIPPET else content[:MAX_HISTORY_SNIPPET]
+
+
+_HADITH_QUERY = re.compile(r"\b(hadis|hadits|hadist|hadeeth)\b", re.IGNORECASE)
+
+
+def _is_hadith_query(message: str) -> bool:
+    return _HADITH_QUERY.search(message) is not None
 
 
 def build_retrieval_query(message: str, history: Sequence[ChatHistoryItem]) -> str:
@@ -123,6 +131,15 @@ class QalbuRAG:
             )
             yield "done", self._done_payload(started, request_id)
             return
+
+        if _is_hadith_query(request.message):
+            hadith_response = await self._hadith_response(
+                request.message, decision.level, request_id
+            )
+            if hadith_response is not None:
+                yield "response", hadith_response.model_dump(mode="json")
+                yield "done", self._done_payload(started, request_id)
+                return
 
         intent = classify_intent(request.message)
         if not intent.requires_quran:
@@ -253,6 +270,49 @@ class QalbuRAG:
             if not bool(document.metadata.get("accusatory", False))
         ][: self.retriever.parent_k]
         return matches, documents
+
+    async def _hadith_response(
+        self, message: str, safety_level: SafetyLevel, request_id: str
+    ) -> QalbuResponse | None:
+        """Cari hadis HadeethEnc; tampilkan teks persis, tanpa LLM meringkas."""
+        repository = self.retriever.repository
+        matcher = getattr(repository, "match_hadiths", None)
+        embeddings = getattr(self.retriever, "embeddings", None)
+        if matcher is None or embeddings is None:
+            return None
+        try:
+            vector = await embeddings.embed_query(message)
+            rows = await matcher(vector, 3, "id")
+        except Exception:
+            logger.exception("hadith_retrieval_failed request_id=%s", request_id)
+            return None
+        if not rows:
+            return None
+        hadiths = [
+            HadithEvidence(
+                hadith_id=str(row["hadith_id"]),
+                title=row.get("title"),
+                text=str(row["hadeeth"]),
+                explanation=row.get("explanation"),
+                grade=row.get("grade"),
+                attribution=row.get("attribution"),
+                source_url=row.get("source_url"),
+            )
+            for row in rows
+        ]
+        return self._with_distress_note(
+            QalbuResponse(
+                answer=(
+                    "Berikut hadis yang cocok dari HadeethEnc.com. "
+                    "Teks ditampilkan apa adanya tanpa ringkasan AI."
+                ),
+                references=[],
+                hadiths=hadiths,
+                mode="hadith",
+                reason_code="hadith_match",
+            ),
+            safety_level,
+        )
 
     async def _generate_listening(
         self, message: str, request_id: str

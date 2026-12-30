@@ -44,6 +44,14 @@ class Settings(BaseSettings):
     kemenag_username: str | None = None
     kemenag_password: str | None = None
     kemenag_token: str | None = None
+    quranenc_translation_key: str = Field(
+        default="indonesian_affairs",
+        validation_alias="QURANENC_TRANSLATION_KEY",
+    )
+    hadeethenc_language: str = Field(
+        default="id",
+        validation_alias="HADEETHENC_LANGUAGE",
+    )
     min_retrieval_score: float = 0.32
     top_k_retrieval: int = 15
     retrieval_parent_k: int = 4

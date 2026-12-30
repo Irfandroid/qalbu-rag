@@ -79,6 +79,52 @@ def fetch_sura_names(language: str = "id", client: httpx.Client | None = None) -
             client.close()
 
 
+def check_latest(
+    translation_key: str = QURANENC_TRANSLATION_KEY,
+    language: str = "id",
+    client: httpx.Client | None = None,
+) -> dict[str, Any]:
+    info = fetch_translation_info(translation_key, language, client)
+    return {
+        "key": info.get("key"),
+        "title": info.get("title"),
+        "version": info.get("version"),
+        "last_update": info.get("last_update"),
+    }
+
+
+def report_note(
+    translation_key: str,
+    sura: int,
+    aya: int,
+    note: str,
+    version: str | None = None,
+    email: str | None = None,
+    client: httpx.Client | None = None,
+) -> dict[str, Any]:
+    """Kirim laporan kesalahan terjemahan lewat endpoint catatan QuranEnc."""
+    own = client is None
+    client = client or _client()
+    try:
+        payload: dict[str, Any] = {
+            "translation_key": translation_key,
+            "sura": sura,
+            "aya": aya,
+            "note": note,
+            "source": "qalbu-rag",
+        }
+        if version:
+            payload["version"] = version
+        if email:
+            payload["email"] = email
+        response = client.post(f"{QURANENC_BASE_URL}/translations/note", json=payload)
+        response.raise_for_status()
+        return dict(response.json())
+    finally:
+        if own:
+            client.close()
+
+
 def fetch_sura(
     translation_key: str, surah: int, client: httpx.Client | None = None
 ) -> list[dict[str, Any]]:
@@ -242,12 +288,41 @@ async def sync(
 
 
 def main() -> None:
+    import os
+
     parser = argparse.ArgumentParser(description="Sync QuranEnc translation into database corpus")
-    parser.add_argument("--translation", default=QURANENC_TRANSLATION_KEY)
+    parser.add_argument(
+        "--translation",
+        default=os.getenv("QURANENC_TRANSLATION_KEY", QURANENC_TRANSLATION_KEY),
+    )
     parser.add_argument("--corpus", default=QURANENC_DEFAULT_CORPUS)
     parser.add_argument("--sura", type=int, default=None)
+    parser.add_argument("--aya", type=int, default=None)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--check-version", action="store_true")
+    parser.add_argument("--report-note", default=None)
+    parser.add_argument("--email", default=None)
     args = parser.parse_args()
+    if args.check_version:
+        print(json.dumps(check_latest(args.translation), ensure_ascii=False, indent=2))
+        return
+    if args.report_note:
+        if args.sura is None or args.aya is None:
+            parser.error("--report-note membutuhkan --sura dan --aya")
+        print(
+            json.dumps(
+                report_note(
+                    args.translation,
+                    args.sura,
+                    args.aya,
+                    args.report_note,
+                    email=args.email,
+                ),
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return
     result = asyncio.run(
         sync(
             translation_key=args.translation,

@@ -119,6 +119,36 @@ function buildSources(data) {
   return section;
 }
 
+function buildHadiths(data) {
+  const section = element("section", "references hadith-list");
+  section.append(element("div", "references-title", "Hadis untuk direnungkan"));
+  for (const hadith of data.hadiths || []) {
+    const card = element("article", "evidence hadith");
+    if (hadith.title) card.append(element("p", "hadith-title", hadith.title));
+    card.append(element("p", "translation hadith-text", hadith.text || ""));
+    if (hadith.explanation) {
+      const details = element("details", "tafsir");
+      details.append(
+        element("summary", "", "Baca penjelasan HadeethEnc"),
+        element("p", "", hadith.explanation),
+      );
+      card.append(details);
+    }
+    if (hadith.grade) card.append(element("small", "evidence-status", hadith.grade));
+    if (hadith.attribution) card.append(element("small", "evidence-status", hadith.attribution));
+    card.append(element("small", "evidence-status", "Sumber: HadeethEnc.com"));
+    if (hadith.source_url) {
+      const link = element("a", "meta", "Buka di HadeethEnc.com");
+      link.href = hadith.source_url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      card.append(link);
+    }
+    section.append(card);
+  }
+  return section;
+}
+
 function buildMessageRow(kind) {
   const row = element("article", "message-row " + kind);
   return row;
@@ -179,6 +209,8 @@ export function createChatRenderer({ result, conversation, onRetry }) {
   function renderResponse(data) {
     clearPending();
     const isFallback = FALLBACK_PATTERN.test(data.answer || "");
+    const isHadith = data.mode === "hadith";
+    const hasHadiths = (data.hadiths || []).length > 0;
 
     const hasSources =
       (data.references || []).length > 0 ||
@@ -191,11 +223,15 @@ export function createChatRenderer({ result, conversation, onRetry }) {
       element(
         "div",
         "response-kicker",
-        isFallback ? "Sumber untuk direnungkan" : "Ruang refleksi",
+        isFallback
+          ? "Sumber untuk direnungkan"
+          : isHadith
+            ? "Hadis untuk direnungkan"
+            : "Ruang refleksi",
       ),
       element("p", "reflection-text", data.answer || ""),
     );
-    if (!isFallback) {
+    if (!isFallback && !isHadith) {
       bubble.append(
         element(
           "small",
@@ -204,6 +240,7 @@ export function createChatRenderer({ result, conversation, onRetry }) {
         ),
       );
     }
+    if (hasHadiths) bubble.append(buildHadiths(data));
     if (hasSources) bubble.append(buildSources(data));
     item.append(avatar(), bubble);
     result.before(item);

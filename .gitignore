@@ -59,3 +59,8 @@ models/
 data/training/
 training_artifacts/
 supabase/.temp/
+
+# IslamHouse source caches: texts come from API/DB, never commit them as repo data files.
+data/islamhouse/
+data/raw/*quranenc*
+data/raw/*hadeethenc*
