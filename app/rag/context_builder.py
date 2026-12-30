@@ -36,8 +36,13 @@ def _source_section(index: int, document: QuranDocument, words_per_parent: int) 
             (
                 "Translation "
                 f"({metadata.get('translation_language', 'unknown')}, "
-                f"{metadata.get('translation_name', 'unnamed')}): "
-                f"{_bounded(document.translation, words_per_parent // 3)}"
+                f"{metadata.get('translation_name', 'unnamed')}"
+                + (
+                    f", versi {metadata['translation_version']}"
+                    if metadata.get("translation_version")
+                    else ""
+                )
+                + f"): {_bounded(document.translation, words_per_parent // 3)}"
             ),
             (
                 f"Tafsir ({metadata.get('tafsir_language', 'unknown')}, "
@@ -69,5 +74,18 @@ def _source_status(document: QuranDocument) -> str:
         return (
             "USER-SUPPLIED INDONESIAN SNAPSHOT: provenance unverified; "
             "do not call it official Kemenag"
+        )
+    if metadata.get("source_provider") == "quranenc":
+        version = metadata.get("translation_version", "unknown")
+        name = metadata.get("translation_name", "QuranEnc")
+        return (
+            f"SUMBER: QuranEnc.com; terjemahan: {name}; versi: {version}. "
+            "ATURAN ISLAMHOUSE: teks tampil persis; AI hanya boleh mengutip kata demi kata, "
+            "dilarang menerjemahkan, meringkas, atau menjelaskan teks ini."
+        )
+    if metadata.get("source_provider") == "hadeethenc":
+        return (
+            "SUMBER: HadeethEnc.com. ATURAN ISLAMHOUSE: teks tampil persis; AI hanya boleh "
+            "mengutip kata demi kata, dilarang menerjemahkan, meringkas, atau menjelaskan."
         )
     return str(document.source)

@@ -9,9 +9,22 @@ def source_status(document: QuranDocument) -> str:
     metadata = document.metadata
     if metadata.get("unverified_community_source"):
         return "Dataset komunitas; bukan sumber resmi Kemenag."
+    if metadata.get("source_provider") == "quranenc":
+        return "Sumber: QuranEnc.com"
+    if metadata.get("source_provider") == "hadeethenc":
+        return "Sumber: HadeethEnc.com"
     if is_official_kemenag(metadata):
         return "Sumber: API Al-Qur'an Kemenag · LPMQ Kementerian Agama RI."
     return "Sumber terverifikasi dalam basis pengetahuan Qalbu."
+
+
+def translation_name(metadata: dict) -> str:
+    name = metadata.get("translation_name") or "Terjemahan Indonesia"
+    if metadata.get("source_provider") == "quranenc" and metadata.get(
+        "translation_version"
+    ):
+        return f"{name} (versi {metadata['translation_version']})"
+    return name
 
 
 def is_official_kemenag(metadata: dict) -> bool:
@@ -91,8 +104,7 @@ class CitationValidator:
             arabic_text=document.arabic_text,
             translation=document.translation,
             translation_language=document.metadata.get("translation_language", "id"),
-            translation_name=document.metadata.get("translation_name")
-            or "Terjemahan Indonesia",
+            translation_name=translation_name(document.metadata),
             tafsir=document.tafsir,
             source_status=source_status(document),
         )

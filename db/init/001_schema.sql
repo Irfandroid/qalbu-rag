@@ -257,3 +257,22 @@ create table if not exists public.qalbu_sync_state (
   manifest_version text,
   error text
 );
+
+-- HadeethEnc source cache (synced from API, not stored in repository files).
+create table if not exists public.islamhouse_hadiths (
+  id text primary key,
+  language text not null,
+  hadith_id text not null,
+  title text,
+  hadeeth text,
+  explanation text,
+  grade text,
+  attribution text,
+  hints jsonb not null default '[]'::jsonb,
+  categories jsonb not null default '[]'::jsonb,
+  source_url text,
+  source text not null default 'HadeethEnc.com',
+  metadata jsonb not null default '{}'::jsonb,
+  fetched_at timestamptz not null default now(),
+  unique (language, hadith_id)
+);

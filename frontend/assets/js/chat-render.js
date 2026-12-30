@@ -195,6 +195,15 @@ export function createChatRenderer({ result, conversation, onRetry }) {
       ),
       element("p", "reflection-text", data.answer || ""),
     );
+    if (!isFallback) {
+      bubble.append(
+        element(
+          "small",
+          "meta reflection-attribution",
+          "Ditulis oleh AI Qalbu · teks sumber ditampilkan apa adanya",
+        ),
+      );
+    }
     if (hasSources) bubble.append(buildSources(data));
     item.append(avatar(), bubble);
     result.before(item);
