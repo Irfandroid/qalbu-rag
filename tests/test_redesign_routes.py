@@ -102,6 +102,10 @@ def test_polish_copy_provenance_and_interaction_regressions() -> None:
     assert "Kemenag RI" not in masuk
     assert "Request tambah" not in index
     assert 'class="footer-links body-sm"' in index
+    assert "https://www.linkedin.com/in/muhirfanaf" in index
+    assert "https://www.linkedin.com/in/muhirfanaf" in Path(
+        "frontend/pengaturan.html"
+    ).read_text(encoding="utf-8")
     assert "Salin Permintaan" in dataset
     assert "Request tambah" not in dataset
     assert 'id="results" aria-live=' not in dataset

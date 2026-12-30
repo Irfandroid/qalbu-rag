@@ -65,3 +65,7 @@ dan migrasi lokal `db/init/001_schema.sql`.
 - `/api/v1/dataset/*` membaca corpus aktif: manifest Kemenag atau baris DB untuk corpus `qalbu-quranenc-*` (katalog dinamis, ayat harian, detail ayat).
 - Lapor kesalahan terjemahan: `python -m scripts.islamhouse.quranenc --translation indonesian_affairs --sura 1 --aya 1 --report-note "catatan"`.
 - Cek versi terbaru sebelum rilis: `python -m scripts.islamhouse.quranenc --check-version`.
+- Update rutin (manual/scheduler): `python -m scripts.islamhouse.update_all`; step yang sama sudah
+  ditambahkan ke workflow `supabase-sync.yml` (perlu push dengan token scope `workflow`).
+- Halaman `/hadis`: hadis harian, pencarian, topik, Arab berdampingan, daftar versi QuranEnc,
+  dan form lapor kesalahan lewat `POST /api/v1/islamhouse/report`.

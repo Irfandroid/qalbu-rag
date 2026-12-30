@@ -100,6 +100,27 @@ def fetch_hadith(
             client.close()
 
 
+def fetch_hadiths(
+    hadith_ids: list[str],
+    language: str = HADEETHENC_LANGUAGE,
+    client: httpx.Client | None = None,
+) -> list[dict[str, Any]]:
+    own = client is None
+    client = client or _client()
+    try:
+        response = client.get(
+            f"{HADEETHENC_BASE_URL}/hadeeths/multiple/",
+            params={"ids": ",".join(hadith_ids), "language": language},
+        )
+        if response.status_code == 404:
+            return []
+        response.raise_for_status()
+        return list(response.json())
+    finally:
+        if own:
+            client.close()
+
+
 def normalize_hadith(
     payload: dict[str, Any], language: str = HADEETHENC_LANGUAGE
 ) -> dict[str, Any]:
@@ -165,8 +186,8 @@ async def _upsert(pool: Any, rows: list[dict[str, Any]]) -> None:
 
 async def _embed_rows(rows: list[dict[str, Any]], settings: Any) -> None:
     provider = build_embedding_provider(settings)
-    for start in range(0, len(rows), 16):
-        batch = rows[start : start + 16]
+    for start in range(0, len(rows), 32):
+        batch = rows[start : start + 32]
         texts = [
             "\n".join(
                 part
@@ -192,6 +213,7 @@ async def sync(
     categories = fetch_categories(language)
     selected = category_ids or [str(item["id"]) for item in categories]
     rows: list[dict[str, Any]] = []
+    ids: list[str] = []
     seen: set[str] = set()
     with _client() as client:
         for category_id in selected:
@@ -203,7 +225,7 @@ async def sync(
                         "language": language,
                         "category_id": category_id,
                         "page": page,
-                        "per_page": 20,
+                        "per_page": 50,
                     },
                 )
                 if response.status_code == 404:
@@ -216,18 +238,21 @@ async def sync(
                     if hadith_id in seen:
                         continue
                     seen.add(hadith_id)
-                    payload = fetch_hadith(hadith_id, language, client)
-                    rows.append(normalize_hadith(payload, language))
-                    if limit is not None and len(rows) >= limit:
+                    ids.append(hadith_id)
+                    if limit is not None and len(ids) >= limit:
                         break
-                if limit is not None and len(rows) >= limit:
+                if limit is not None and len(ids) >= limit:
                     break
                 meta = body.get("meta") or {}
                 if page >= int(meta.get("last_page", page)):
                     break
                 page += 1
-            if limit is not None and len(rows) >= limit:
+            if limit is not None and len(ids) >= limit:
                 break
+        for start in range(0, len(ids), 50):
+            batch_ids = ids[start : start + 50]
+            payloads = fetch_hadiths(batch_ids, language, client)
+            rows.extend(normalize_hadith(item, language) for item in payloads)
     summary = {
         "language": language,
         "categories": len(selected),
