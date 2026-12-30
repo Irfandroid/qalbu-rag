@@ -44,7 +44,9 @@ class HadithEvidence(BaseModel):
     hadith_id: str
     title: str | None = None
     text: str
+    arabic_text: str | None = None
     explanation: str | None = None
+    arabic_explanation: str | None = None
     grade: str | None = None
     attribution: str | None = None
     source_url: str | None = None

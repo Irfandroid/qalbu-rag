@@ -125,6 +125,12 @@ function buildHadiths(data) {
   for (const hadith of data.hadiths || []) {
     const card = element("article", "evidence hadith");
     if (hadith.title) card.append(element("p", "hadith-title", hadith.title));
+    if (hadith.arabic_text) {
+      const arabic = element("p", "arabic hadith-arabic", hadith.arabic_text);
+      arabic.lang = "ar";
+      arabic.dir = "rtl";
+      card.append(arabic);
+    }
     card.append(element("p", "translation hadith-text", hadith.text || ""));
     if (hadith.explanation) {
       const details = element("details", "tafsir");

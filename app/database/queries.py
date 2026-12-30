@@ -54,9 +54,13 @@ class PostgresQuranRepository:
     ) -> list[dict[str, Any]]:
         rows = await self.pool.fetch(
             """
-            select id, hadith_id, title, hadeeth, explanation, grade,
-                   attribution, source_url, score::float8 as score
-            from public.match_islamhouse_hadiths($1::vector, $2, $3)
+            select h.id, h.hadith_id, h.title, h.hadeeth, h.explanation, h.grade,
+                   h.attribution, h.source_url, h.ar_hadeeth, h.ar_explanation,
+                   (1 - (h.embedding <=> $1::vector))::float8 as score
+            from public.islamhouse_hadiths h
+            where h.language = $3 and h.embedding is not null
+            order by h.embedding <=> $1::vector
+            limit $2
             """,
             vector_literal(embedding),
             top_k,

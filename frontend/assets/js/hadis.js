@@ -1,0 +1,174 @@
+// Hadith explorer, daily hadith, source versions, and QuranEnc error report.
+const API = "/api/v1";
+const results = document.querySelector("#hadith-results");
+const statusNode = document.querySelector("#search-status");
+const searchForm = document.querySelector("#hadith-search");
+const queryInput = document.querySelector("#hadith-q");
+const topicChips = document.querySelector("#topic-chips");
+const dailyNode = document.querySelector("#daily-hadith");
+const sourceInfo = document.querySelector("#source-info");
+const translationsList = document.querySelector("#translations-list");
+const reportForm = document.querySelector("#report-form");
+const reportStatus = document.querySelector("#report-status");
+
+let activeTopic = "";
+
+function make(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function hadithCard(item) {
+  const card = make("article", "stack-sm");
+  if (item.title) card.append(make("h3", "title-md", item.title));
+  if (item.arabic_text) {
+    const ar = make("p", "arabic", item.arabic_text);
+    ar.lang = "ar";
+    ar.dir = "rtl";
+    card.append(ar);
+  }
+  card.append(make("p", "body-md", item.text || ""));
+  if (item.arabic_explanation) {
+    const details = document.createElement("details");
+    details.append(make("summary", "", "Penjelasan Arab"), make("p", "", item.arabic_explanation));
+    card.append(details);
+  }
+  if (item.explanation) {
+    const details = document.createElement("details");
+    details.append(make("summary", "", "Penjelasan HadeethEnc"), make("p", "", item.explanation));
+    card.append(details);
+  }
+  const meta = [];
+  if (item.grade) meta.push(item.grade);
+  if (item.attribution) meta.push(item.attribution);
+  meta.push(item.source_status || "Sumber: HadeethEnc.com");
+  card.append(make("small", "meta", meta.join(" · ")));
+  if (item.source_url) {
+    const link = make("a", "meta", "Buka di HadeethEnc.com");
+    link.href = item.source_url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    card.append(link);
+  }
+  return card;
+}
+
+async function loadDaily() {
+  try {
+    const response = await fetch(`${API}/hadith/daily`);
+    if (!response.ok) throw new Error("Hadis harian belum tersedia.");
+    const data = await response.json();
+    dailyNode.replaceChildren(hadithCard(data.hadith));
+  } catch (error) {
+    dailyNode.replaceChildren(make("p", "body-sm muted", error.message));
+  }
+}
+
+async function searchHadith() {
+  const params = new URLSearchParams();
+  const query = queryInput.value.trim();
+  if (query) params.set("q", query);
+  if (activeTopic) params.set("topic", activeTopic);
+  statusNode.textContent = "Mencari hadis…";
+  try {
+    const response = await fetch(`${API}/hadith?${params}`);
+    if (!response.ok) throw new Error("Pencarian gagal.");
+    const data = await response.json();
+    if (!activeTopic && !data.topics.length) return;
+    results.replaceChildren(...data.hadiths.map(hadithCard));
+    statusNode.textContent =
+      data.hadiths.length +
+      " hadis ditemukan · Sumber: HadeethEnc.com";
+    if (!data.hadiths.length) {
+      results.append(make("p", "body-sm muted", "Belum ada hadis yang cocok."));
+    }
+  } catch (error) {
+    statusNode.textContent = error.message;
+    results.replaceChildren();
+  }
+}
+
+async function loadVersions() {
+  try {
+    const response = await fetch(`${API}/islamhouse/versions`);
+    if (!response.ok) throw new Error("Informasi sumber belum tersedia.");
+    const data = await response.json();
+    const active = data.active || {};
+    sourceInfo.textContent =
+      `${active.source_status || "Sumber aktif"} · korpus ${active.corpus || "-"}` +
+      (active.translation_name
+        ? ` · ${active.translation_name} (versi ${active.translation_version || "-"})`
+        : "") +
+      ` · hadis tersimpan: ${data.hadeethenc.hadith_count}`;
+    translationsList.replaceChildren(
+      make("p", "body-sm", "Terjemahan QuranEnc bahasa Indonesia:"),
+      ...data.quranenc_translations.map((item) =>
+        make("p", "body-sm muted", `${item.title} (versi ${item.version}) · key ${item.key}`),
+      ),
+    );
+  } catch (error) {
+    sourceInfo.textContent = error.message;
+  }
+}
+
+topicChips.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-topic]");
+  if (!button) return;
+  activeTopic = activeTopic === button.dataset.topic ? "" : button.dataset.topic;
+  topicChips.querySelectorAll("button").forEach((item) => {
+    item.setAttribute("aria-pressed", String(item.dataset.topic === activeTopic));
+  });
+  searchHadith();
+});
+
+searchForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  searchHadith();
+});
+
+reportForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  reportStatus.textContent = "Mengirim laporan…";
+  try {
+    const payload = {
+      sura: Number(document.querySelector("#report-sura").value),
+      aya: Number(document.querySelector("#report-aya").value),
+      note: document.querySelector("#report-note").value.trim(),
+    };
+    const response = await fetch(`${API}/islamhouse/report`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) throw new Error("Laporan gagal dikirim.");
+    reportStatus.textContent = "Laporan terkirim ke QuranEnc.com.";
+    reportForm.reset();
+  } catch (error) {
+    reportStatus.textContent = error.message;
+  }
+});
+
+async function init() {
+  loadDaily();
+  loadVersions();
+  try {
+    const response = await fetch(`${API}/hadith?limit=1`);
+    if (response.ok) {
+      const data = await response.json();
+      data.topics.forEach((topic) => {
+        const button = make("button", "chip", topic);
+        button.type = "button";
+        button.dataset.topic = topic;
+        button.setAttribute("aria-pressed", "false");
+        topicChips.append(button);
+      });
+    }
+  } catch {
+    // Topic chips are optional; search still works.
+  }
+  searchHadith();
+}
+
+init();

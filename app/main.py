@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api.routes.auth import router as auth_router
 from app.api.routes.chat import router as chat_router
 from app.api.routes.dataset import router as dataset_router
+from app.api.routes.hadith import router as hadith_router
 from app.api.routes.health import router as health_router
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
@@ -31,6 +32,7 @@ NO_STORE_PATHS = frozenset(
         "/riwayat",
         "/pengaturan",
         "/masuk",
+        "/hadis",
         "/api/v1/auth/me",
     }
 )
@@ -149,12 +151,18 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(chat_router)
 app.include_router(dataset_router)
+app.include_router(hadith_router)
 app.include_router(health_router)
 
 
 @app.get("/dataset", include_in_schema=False)
 async def dataset_page() -> FileResponse:
     return FileResponse(FRONTEND_DIR / "dataset.html")
+
+
+@app.get("/hadis", include_in_schema=False)
+async def hadith_page() -> FileResponse:
+    return FileResponse(FRONTEND_DIR / "hadis.html")
 
 
 @app.get("/chat", include_in_schema=False)

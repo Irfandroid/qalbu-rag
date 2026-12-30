@@ -1,8 +1,27 @@
 import pytest
 
+from app.core.cache import RedisTTLCache, llm_response_cache, query_embedding_cache
 from app.core.config import get_settings
 from app.models.quran import QuranDocument
 from app.models.rag import RetrievalResult
+
+
+@pytest.fixture(autouse=True)
+def clear_shared_caches():
+    """Local Redis must not leak cached embeddings across test runs."""
+    for cache in (query_embedding_cache, llm_response_cache):
+        if isinstance(cache, RedisTTLCache):
+            try:
+                keys = list(
+                    cache._client.scan_iter(
+                        match=f"{cache._prefix}{cache.namespace}:*", count=100
+                    )
+                )
+                if keys:
+                    cache._client.delete(*keys)
+            except Exception:
+                pass
+    yield
 
 
 @pytest.fixture(autouse=True)

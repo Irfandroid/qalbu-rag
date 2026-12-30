@@ -241,6 +241,9 @@ class QalbuRAG:
             return
 
         validated = self._with_distress_note(validated, decision.level)
+        companion = await self._lookup_hadiths(request.message, request_id, limit=1)
+        if companion:
+            validated = validated.model_copy(update={"hadiths": companion})
         yield "response", validated.model_dump(mode="json")
         yield (
             "done",
@@ -271,35 +274,42 @@ class QalbuRAG:
         ][: self.retriever.parent_k]
         return matches, documents
 
-    async def _hadith_response(
-        self, message: str, safety_level: SafetyLevel, request_id: str
-    ) -> QalbuResponse | None:
-        """Cari hadis HadeethEnc; tampilkan teks persis, tanpa LLM meringkas."""
+    async def _lookup_hadiths(
+        self, message: str, request_id: str, limit: int = 3
+    ) -> list[HadithEvidence]:
         repository = self.retriever.repository
         matcher = getattr(repository, "match_hadiths", None)
         embeddings = getattr(self.retriever, "embeddings", None)
         if matcher is None or embeddings is None:
-            return None
+            return []
         try:
             vector = await embeddings.embed_query(message)
-            rows = await matcher(vector, 3, "id")
+            rows = await matcher(vector, limit, "id")
         except Exception:
             logger.exception("hadith_retrieval_failed request_id=%s", request_id)
-            return None
-        if not rows:
-            return None
-        hadiths = [
+            return []
+        return [
             HadithEvidence(
                 hadith_id=str(row["hadith_id"]),
                 title=row.get("title"),
                 text=str(row["hadeeth"]),
+                arabic_text=row.get("ar_hadeeth"),
                 explanation=row.get("explanation"),
+                arabic_explanation=row.get("ar_explanation"),
                 grade=row.get("grade"),
                 attribution=row.get("attribution"),
                 source_url=row.get("source_url"),
             )
             for row in rows
         ]
+
+    async def _hadith_response(
+        self, message: str, safety_level: SafetyLevel, request_id: str
+    ) -> QalbuResponse | None:
+        """Cari hadis HadeethEnc; tampilkan teks persis, tanpa LLM meringkas."""
+        hadiths = await self._lookup_hadiths(message, request_id, limit=3)
+        if not hadiths:
+            return None
         return self._with_distress_note(
             QalbuResponse(
                 answer=(

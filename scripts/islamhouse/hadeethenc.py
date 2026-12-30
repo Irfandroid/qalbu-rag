@@ -28,8 +28,11 @@ _UPSERT_SQL = """
 insert into public.islamhouse_hadiths
   (id, language, hadith_id, title, hadeeth, explanation, grade, attribution,
    hints, categories, source_url, source, metadata,
-   embedding, embedding_provider, embedding_model, embedding_fingerprint)
-values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::vector, $15, $16, $17)
+   embedding, embedding_provider, embedding_model, embedding_fingerprint,
+   ar_hadeeth, ar_explanation, ar_hints)
+values
+  ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::vector,
+   $15, $16, $17, $18, $19, $20)
 on conflict (language, hadith_id) do update set
   title = excluded.title,
   hadeeth = excluded.hadeeth,
@@ -44,6 +47,9 @@ on conflict (language, hadith_id) do update set
   embedding_provider = excluded.embedding_provider,
   embedding_model = excluded.embedding_model,
   embedding_fingerprint = excluded.embedding_fingerprint,
+  ar_hadeeth = excluded.ar_hadeeth,
+  ar_explanation = excluded.ar_explanation,
+  ar_hints = excluded.ar_hints,
   fetched_at = now()
 """
 
@@ -109,6 +115,9 @@ def normalize_hadith(
         "grade": payload.get("grade"),
         "attribution": payload.get("attribution"),
         "hints": payload.get("hints") or [],
+        "ar_hadeeth": payload.get("hadeeth_ar"),
+        "ar_explanation": payload.get("explanation_ar"),
+        "ar_hints": payload.get("hints_ar") or [],
         "categories": payload.get("categories") or [],
         "source_url": f"https://hadeethenc.com/{language}/browse/hadith/{hadith_id}",
         "source": HADEETHENC_SOURCE,
@@ -145,6 +154,9 @@ async def _upsert(pool: Any, rows: list[dict[str, Any]]) -> None:
                 row["embedding_provider"],
                 row["embedding_model"],
                 row["embedding_fingerprint"],
+                row["ar_hadeeth"],
+                row["ar_explanation"],
+                row["ar_hints"],
             )
             for row in rows
         ],

@@ -38,6 +38,20 @@ def _client() -> httpx.Client:
     )
 
 
+def list_translations(
+    language: str = "id", client: httpx.Client | None = None
+) -> list[dict[str, Any]]:
+    own = client is None
+    client = client or _client()
+    try:
+        response = client.get(f"{QURANENC_BASE_URL}/translations/list/{language}")
+        response.raise_for_status()
+        return list(response.json().get("translations") or [])
+    finally:
+        if own:
+            client.close()
+
+
 def fetch_translation_info(
     translation_key: str = QURANENC_TRANSLATION_KEY,
     language: str = "id",
@@ -55,7 +69,7 @@ def fetch_translation_info(
         items = response.json().get("translations") or []
         for item in items:
             if item.get("key") == translation_key:
-                return item
+                return dict(item)
         raise RuntimeError(
             f"Terjemahan '{translation_key}' tidak tersedia untuk bahasa '{language}'"
         )
