@@ -13,14 +13,14 @@ from fastapi.responses import StreamingResponse
 from app.api.dependencies import get_rag, require_user
 from app.core.auth import AuthUser
 from app.core.config import get_settings
-from app.core.rate_limit import InMemoryRateLimiter
+from app.core.rate_limit import build_rate_limiter
 from app.models.chat import ChatRequest
 from app.rag.pipeline import QalbuRAG
 from app.safety.guardrails import SafetyGuardrails, SafetyLevel
 
 router = APIRouter(tags=["chat"])
 logger = logging.getLogger(__name__)
-rate_limiter = InMemoryRateLimiter(get_settings().chat_rate_limit_per_minute)
+rate_limiter = build_rate_limiter(get_settings().chat_rate_limit_per_minute)
 safety = SafetyGuardrails()
 
 

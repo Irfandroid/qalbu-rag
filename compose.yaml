@@ -27,6 +27,25 @@ services:
       retries: 5
     restart: unless-stopped
 
+  redis:
+    image: redis:7-alpine
+    command:
+      - redis-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 128mb
+      - --maxmemory-policy
+      - allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
   ollama:
     image: ollama/ollama:latest
     environment:
@@ -50,6 +69,7 @@ services:
     environment:
       DATABASE_URL: postgresql://qalbu:${POSTGRES_PASSWORD}@postgres:5432/qalbu
       OLLAMA_BASE_URL: http://ollama:11434
+      REDIS_URL: redis://redis:6379/0
       # lighttpd appends Forwarded: for=... so rate limiting is per client, not per proxy.
       TRUST_PROXY_HEADERS: "1"
     volumes:
@@ -58,6 +78,8 @@ services:
       - "8000"
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       ollama:
         condition: service_started

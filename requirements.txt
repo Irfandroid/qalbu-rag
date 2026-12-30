@@ -11,3 +11,4 @@ mypy==1.15.0
 numpy==2.3.4
 onnxruntime==1.32.0
 tokenizers==0.22.2
+redis>=5.0.0

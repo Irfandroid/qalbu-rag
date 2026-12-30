@@ -474,13 +474,13 @@ flowchart LR
     MEM -->|restart / instance baru| EMPTY[Cache kosong]
 ```
 
-- Cache process-local, TTL, LRU; tidak persisten ke disk.
+- Cache memakai Redis bersama (TTL) bila REDIS_URL diset; tanpa REDIS_URL fallback process-local TTL/LRU. Key di-hash, nilai embedding/LLM disimpan dengan TTL; tidak ada file disk.
 - Riwayat chat hanya `localStorage` browser untuk fitur Chat Baru; server tidak menyimpan
   percakapan.
 - Cookie sesi Google (opsional) hanya menyimpan email, nama, dan URL foto, ditandatangani
   `SESSION_SECRET`; access token Google dibuang setelah profil dibaca.
 - Credential database dan provider API hanya dibaca backend dari environment.
-- Rate limiter juga process-local. Jika nanti multi-instance, gunakan shared rate limiter/store.
+- Rate limiter memakai Redis fixed-window bersama bila REDIS_URL diset; fallback process-local sliding window saat Redis tidak dikonfigurasi atau gagal. Batas: fixed window bisa meloloskan burst 2x di batas jendela (shortcut, upgrade ke Lua sliding window bila perlu).
 - CPU lokal bisa lambat; cold start model dan latensi inference adalah normal.
 - Jika LLM memakai Gemini, teks query dan konteks sumber dikirim ke Gemini. Gemini dipanggil lewat Interactions API
   dengan `store=false`; free tier tetap dapat memakai input untuk peningkatan produk Google.
@@ -565,7 +565,7 @@ dan sitasi tidak dipercayakan kepada model.
 
 ### Biaya yang sengaja diterima
 
-- Cache dan rate limit hanya berlaku dalam satu proses.
+- Cache dan rate limit memakai Redis bersama bila REDIS_URL diset; fallback proses-lokal saat Redis tidak dikonfigurasi atau gagal.
 - Indexing corpus dilakukan di luar startup. Scraper membandingkan parent dan child aktual berdasarkan
   `verse_key`, deterministic ID, serta tipe child yang benar-benar memiliki isi; rerun tanpa perubahan
   tidak mengirim ulang row dan tidak menyentuh parent di luar inventory yang diminta. Katalog menghitung

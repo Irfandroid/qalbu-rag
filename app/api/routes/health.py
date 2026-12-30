@@ -16,6 +16,7 @@ async def health() -> dict[str, str]:
         "corpus": settings.quran_corpus,
         "llm": settings.llm_provider,
         "embeddings": "local" if settings.uses_local_embeddings else "opencode",
+        "cache": "redis" if settings.redis_url else "memory",
     }
 
 
