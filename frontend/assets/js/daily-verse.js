@@ -1,5 +1,7 @@
 // Daily verse card: load verse of the day, enrich with Arabic text, rotate at Jakarta midnight.
 
+import { openShareCard } from "./share-card.js";
+
 const ENDPOINT = "/api/v1/dataset/verse-of-day";
 const DETAIL_ENDPOINT = "/api/v1/dataset/verses/";
 const JAKARTA_OFFSET_MS = 7 * 60 * 60 * 1000;
@@ -136,7 +138,41 @@ function render(data, detail) {
     text("span", "", "Baca ayat dan tafsir"),
     icon("i-arrow-right"),
   );
-  footer.append(meta, link);
+  const metadata = detail?.metadata || {};
+  const version = metadata.translation_version
+    ? ` (versi ${metadata.translation_version})`
+    : "";
+  const attribution =
+    sourceStatus +
+    (metadata.translation_name
+      ? ` · ${metadata.translation_name}${version}`
+      : "");
+  const sourceUrl =
+    metadata.source_url || metadata.source_provider === "quranenc"
+      ? metadata.source_url || "https://quranenc.com"
+      : window.location.origin + (data.detail_url || "/ayat");
+  const share = document.createElement("button");
+  share.type = "button";
+  share.className = "btn btn-secondary btn-sm";
+  share.textContent = "Bagikan";
+  share.addEventListener("click", () =>
+    openShareCard(
+      {
+        kind: "quran",
+        filename: `ayat-${data.surah_number}-${data.ayah_number}`,
+        label: referenceLabel(data),
+        arabic: detail?.arabic_text || "",
+        text: data.translation || "",
+        attribution,
+        sourceUrl,
+        caption:
+          `${referenceLabel(data)}\n\n${data.translation || ""}\n\n` +
+          `${attribution}\nSumber: ${sourceUrl}\n\nQalbu: ${window.location.origin}`,
+      },
+      share,
+    ),
+  );
+  footer.append(meta, share, link);
 
   state.append(head, arabic, translation);
 

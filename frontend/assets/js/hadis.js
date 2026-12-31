@@ -1,4 +1,6 @@
 // Hadith explorer, daily hadith, source versions, and QuranEnc error report.
+import { openShareCard } from "./share-card.js";
+
 const API = "/api/v1";
 const results = document.querySelector("#hadith-results");
 const statusNode = document.querySelector("#search-status");
@@ -52,6 +54,30 @@ function hadithCard(item) {
     link.rel = "noopener noreferrer";
     card.append(link);
   }
+  const attribution = [item.source_status || "Sumber: HadeethEnc.com", item.grade]
+    .filter(Boolean)
+    .join(" · ");
+  const share = make("button", "btn btn-secondary btn-sm", "Bagikan");
+  share.type = "button";
+  share.addEventListener("click", () =>
+    openShareCard(
+      {
+        kind: "hadith",
+        filename: `hadis-${item.hadith_id}`,
+        label: item.title || "Hadis",
+        arabic: item.arabic_text || "",
+        text: item.text || "",
+        attribution,
+        sourceUrl: item.source_url || "https://hadeethenc.com",
+        caption:
+          `${item.title ? item.title + "\n\n" : ""}${item.text || ""}\n\n` +
+          `${attribution}\nSumber: ${item.source_url || "https://hadeethenc.com"}\n\n` +
+          `Qalbu: ${window.location.origin}`,
+      },
+      share,
+    ),
+  );
+  card.append(share);
   return card;
 }
 

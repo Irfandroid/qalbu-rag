@@ -1387,3 +1387,18 @@ body.drawer-open {
     padding: var(--space-8) var(--space-4) calc(var(--space-12) + env(safe-area-inset-bottom));
   }
 }
+
+.share-dialog {
+  width: min(460px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+}
+
+.share-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: var(--space-4) 0 var(--space-2);
+  border-radius: 8px;
+  border: 1px solid var(--outline-variant);
+}
