@@ -1,4 +1,4 @@
-/* Qalbu Sanctuary design tokens, self-hosted fonts, and base resets. */
+/* Qalbu design tokens, self-hosted fonts, and base resets. */
 
 @font-face {
   font-family: "Playfair Display";
@@ -102,8 +102,16 @@
   --space-8: 32px;
   --space-12: 48px;
 
+  --topbar-height: 64px;
+  --scrollbar-thumb: var(--surface-high);
+  --scrollbar-track: var(--bg);
+  --gutter: clamp(16px, 4vw, 32px);
+  --measure-home: 680px;
+  --measure-read: 720px;
+  --measure-wide: 1120px;
   --shadow-soft: 0 4px 20px -4px rgba(24, 61, 50, 0.05);
   --shadow-composer: 0 -8px 24px rgba(24, 61, 50, 0.06);
+  --shadow-drawer: 0 0 48px rgba(24, 61, 50, 0.18);
   --icon-size-inline: 16px;
   --icon-size-control: 18px;
   --icon-size-nav: 20px;
@@ -156,6 +164,7 @@ html[data-theme="dark"] {
 html {
   max-width: 100%;
   background: var(--bg);
+  scroll-padding-top: calc(var(--topbar-height) + 12px);
 }
 
 body {
@@ -278,7 +287,8 @@ svg {
   }
 
   .btn:active,
-  .send:active {
+  .send:active,
+  .home-send:active {
     transform: none;
   }
 }

@@ -55,9 +55,8 @@ function buildVerseChip(item) {
   const chip = document.createElement("a");
   chip.className = "verse" + (item.in_reflection_subset ? " subset" : "");
   chip.href = "/dataset/verse/" + item.surah_number + "/" + item.ayah_number;
-  chip.title =
-    item.categories.map((value) => value.label).join(", ") ||
-    "Buka detail ayat";
+  const categories = item.categories.map((value) => value.label).join(", ");
+  chip.title = categories || "Buka detail ayat";
   chip.append(elementText("small", "Ayat " + item.ayah_number));
   if (item.categories.length) {
     chip.append(
@@ -68,6 +67,16 @@ function buildVerseChip(item) {
       ),
     );
   }
+  if (item.in_reflection_subset) {
+    chip.append(elementText("span", "· subset", "category"));
+  }
+  chip.append(
+    elementText(
+      "span",
+      " di QS. " + item.surah_name,
+      "sr-only",
+    ),
+  );
   return chip;
 }
 
@@ -108,7 +117,11 @@ function render() {
 
   if (!verses.length) {
     results.append(
-      elementText("p", "Tidak ada ayat yang cocok dengan filter ini.", "empty"),
+      elementText(
+        "p",
+        "Tidak ada ayat yang cocok dengan filter ini. Ubah atau hapus filter.",
+        "empty",
+      ),
     );
     return;
   }
@@ -141,9 +154,17 @@ function buildRequest() {
   );
 }
 
+function markRequestInvalid(field, invalid) {
+  if (!field) return;
+  if (invalid) field.setAttribute("aria-invalid", "true");
+  else field.removeAttribute("aria-invalid");
+}
+
 function showRequestError(message, field) {
   requestStatus.className = "request-status error";
   requestStatus.textContent = message;
+  markRequestInvalid(requestReference, field === requestReference);
+  markRequestInvalid(requestReason, field === requestReason);
   field.focus();
 }
 
@@ -251,6 +272,12 @@ async function load() {
   }
 }
 
+requestReference.addEventListener("input", () =>
+  markRequestInvalid(requestReference, false),
+);
+requestReason.addEventListener("input", () =>
+  markRequestInvalid(requestReason, false),
+);
 search.addEventListener("input", render);
 category.addEventListener("change", render);
 load();

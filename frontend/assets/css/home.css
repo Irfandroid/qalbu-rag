@@ -1,0 +1,199 @@
+/* Beranda: one quiet question and one writing surface. */
+
+body[data-page="beranda"] .content-shell {
+  min-height: 100dvh;
+}
+
+.home-main {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  width: 100%;
+  padding: clamp(24px, 6vh, 64px) var(--gutter) clamp(24px, 6vh, 48px);
+}
+
+.home-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: var(--measure-home);
+  padding-bottom: clamp(0px, 6vh, 56px);
+  text-align: center;
+}
+
+.home-greeting {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  line-height: 16px;
+}
+
+.home-question {
+  margin: 0 0 var(--space-6);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(26px, 3.4vw, 34px);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.22;
+  text-wrap: balance;
+}
+
+.home-question label {
+  cursor: text;
+}
+
+.home-form {
+  width: 100%;
+}
+
+.home-composer {
+  position: relative;
+  display: flex;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-xl);
+  background: var(--surface-lowest);
+  box-shadow: var(--shadow-soft);
+  transition:
+    border-color var(--duration-state) ease-out,
+    box-shadow var(--duration-state) ease-out;
+}
+
+.home-composer:focus-within {
+  border-color: var(--focus);
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.home-composer textarea {
+  display: block;
+  width: 100%;
+  min-height: 132px;
+  padding: 20px 68px 20px 20px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 27px;
+  resize: none;
+}
+
+.home-composer textarea:focus-visible {
+  outline: none;
+}
+
+.home-composer textarea::placeholder {
+  color: var(--placeholder);
+  opacity: 1;
+}
+
+.home-send {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  transition:
+    opacity var(--duration-state) ease-out,
+    transform 90ms ease-out;
+}
+
+.home-send:hover {
+  opacity: 0.94;
+}
+
+.home-send:active {
+  transform: scale(0.97);
+}
+
+.home-send .icon {
+  width: var(--icon-size-nav);
+  height: var(--icon-size-nav);
+}
+
+.home-error {
+  margin: var(--space-3) 0 0;
+  color: var(--error);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+}
+
+.home-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 0 var(--gutter) max(var(--space-2), env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+.home-note {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.home-footer .footer-links {
+  margin: 0;
+}
+
+.home-footer .footer-links a {
+  min-height: 44px;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.home-footer .footer-links a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+@media (max-width: 767px) {
+  .home-stage {
+    padding-bottom: clamp(0px, 4vh, 32px);
+  }
+
+  .home-question {
+    margin-bottom: var(--space-4);
+    font-size: clamp(24px, 6.8vw, 28px);
+  }
+
+  .home-composer {
+    border-radius: 20px;
+  }
+
+  .home-composer textarea {
+    min-height: 120px;
+    padding: 16px 60px 16px 16px;
+    font-size: 16px;
+    line-height: 26px;
+  }
+
+  .home-send {
+    right: 8px;
+    bottom: 8px;
+  }
+}
+
+@media (max-width: 360px) {
+  .home-question {
+    font-size: 22px;
+  }
+
+  .home-composer textarea {
+    min-height: 112px;
+  }
+}

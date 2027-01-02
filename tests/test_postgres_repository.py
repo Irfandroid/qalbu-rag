@@ -9,6 +9,9 @@ from app.database.queries import PostgresQuranRepository, vector_literal
 
 ROOT = Path(__file__).resolve().parents[1]
 HYBRID_MIGRATION = ROOT / "supabase/migrations/20261227090000_qalbu_hybrid_retrieval.sql"
+HYBRID_WEIGHT_MIGRATION = (
+    ROOT / "supabase/migrations/20270101090000_qalbu_hybrid_dense_weight.sql"
+)
 
 
 class Pool:
@@ -132,11 +135,19 @@ def test_hybrid_sql_defines_rrf_function_and_lexical_index():
         assert "to_tsvector('simple', c.content) @@ p.tsq" in sql
         assert "full outer join lexical_arm l on l.child_id = v.child_id" in sql
         assert "1.0 / (p.rrf_k + v.arm_rank)" in sql
-        assert "1.0 / (p.rrf_k + l.arm_rank)" in sql
+    assert "1.0 / (p.rrf_k + l.arm_rank)" in migration
     # Vector-only function stays untouched and the migration does not replace it.
     assert "create or replace function public.match_quran_chunks(" in init
     assert "create or replace function public.match_quran_chunks(" not in migration
     assert "grant execute on function public.match_quran_chunks_hybrid(" in migration
+
+
+def test_hybrid_sql_caps_lexical_arm_weight_below_dense():
+    migration = HYBRID_WEIGHT_MIGRATION.read_text(encoding="utf-8")
+    init = (ROOT / "db/init/001_schema.sql").read_text(encoding="utf-8")
+    for sql in (init, migration):
+        assert "0.25::double precision as lexical_weight" in sql
+        assert "coalesce(p.lexical_weight / (p.rrf_k + l.arm_rank), 0.0)" in sql
 
 
 def test_supabase_session_pooler_uses_verified_tls():

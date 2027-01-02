@@ -31,6 +31,7 @@ def build_rag_pipeline(settings: Settings, repository: QuranRepository) -> Qalbu
         crisis_line=settings.crisis_line,
         crisis_line_label=settings.crisis_line_label,
         max_context_tokens=settings.max_context_tokens,
+        min_hadith_score=settings.min_hadith_score,
         generation_timeout_seconds=max(
             30.0, min(180.0, settings.request_timeout_seconds - 15)
         ),

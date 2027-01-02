@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#183D32">
   <meta name="google" content="notranslate">
-  <title>Riwayat Refleksi · Qalbu</title>
+  <title>Rasa terakhir · Qalbu</title>
   <link rel="icon" href="/assets/logo-64.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/logo-180.png">
   <link rel="stylesheet" href="/assets/css/tokens.css">
@@ -16,100 +16,60 @@
 <body data-page="riwayat">
   <a class="skip-link" href="#main-content">Lewati ke konten</a>
   <div class="app-shell" id="app-shell">
-    <aside class="sidebar" id="sidebar" aria-label="Navigasi Qalbu">
-      <button class="sidebar-close" id="sidebar-close" type="button" aria-label="Tutup navigasi">
+    <aside class="sidebar" id="sidebar" aria-label="Menu" inert aria-hidden="true">
+      <button class="sidebar-close" id="sidebar-close" type="button" aria-label="Tutup menu">
         <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-close"></use></svg>
         <span>Tutup</span>
       </button>
-      <div class="sidebar-top">
-        <a class="brand" href="/" aria-label="Qalbu, beranda">
-          <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="/assets/icons.svg#i-leaf"></use></svg></span>
-          <span class="brand-copy">
-            <span class="brand-name">Qalbu</span>
-            <span class="brand-sub">Ruang Refleksi</span>
-          </span>
-        </a>
-        <a class="btn btn-primary btn-block" href="/chat?new=1">
-          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-edit"></use></svg>
-          <span>Sesi Refleksi Baru</span>
-        </a>
-        <nav class="nav" aria-label="Navigasi utama">
-          <a class="nav-link" href="/">
-            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-home"></use></svg>
-            <span>Beranda</span>
-          </a>
-          <a class="nav-link" href="/chat">
-            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-forum"></use></svg>
-            <span>Sesi Refleksi</span>
-          </a>
-          <a class="nav-link" href="/ayat">
-            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-book"></use></svg>
-            <span>Ayat Hari Ini</span>
-          </a>
-          <a class="nav-link" href="/riwayat" aria-current="page">
-            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-history"></use></svg>
-            <span>Riwayat Refleksi</span>
-          </a>
-          <a class="nav-link" href="/pengaturan">
-            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-settings"></use></svg>
-            <span>Pengaturan</span>
-          </a>
-        </nav>
-        <section class="sidebar-recent" aria-labelledby="recent-title">
-          <h2 class="sidebar-section-label" id="recent-title">Refleksi terakhir</h2>
-          <div id="history-list" class="history-list">
-            <p class="sidebar-empty">Belum ada refleksi tersimpan.</p>
-          </div>
-        </section>
-      </div>
-      <div class="sidebar-footer">
-        <div class="privacy-badge">
-          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-lock"></use></svg>
-          <span>Riwayat lokal di browser</span>
+      <section class="sidebar-recent" aria-labelledby="recent-title">
+        <h2 class="sidebar-section-label" id="recent-title"><a href="/riwayat" aria-current="page">Rasa terakhir</a></h2>
+        <div id="history-list" class="history-list">
+          <p class="sidebar-empty">Belum ada rasa tersimpan.</p>
         </div>
-        <a class="account-link" href="/pengaturan" aria-label="Akun dan pengaturan">
-          <span class="account-avatar" data-account-initials>Q</span>
-          <span class="account-copy">
-            <span class="account-name" data-account-name>Tamu</span>
-            <span class="account-sub" data-account-status>Akun belum terhubung</span>
-          </span>
+      </section>
+      <nav class="sidebar-nav" aria-label="Menu lainnya">
+        <a class="nav-link" href="/ayat">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-book"></use></svg>
+          <span>Ayat Hari Ini</span>
         </a>
-      </div>
+        <a class="nav-link" href="/hadis">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-scroll"></use></svg>
+          <span>Hadis Hari Ini</span>
+        </a>
+        <a class="nav-link" href="/pengaturan">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-settings"></use></svg>
+          <span>Pengaturan</span>
+        </a>
+      </nav>
     </aside>
 
-    <div class="content-shell" id="main-content" tabindex="-1">
-      <header class="mobile-topbar">
+    <div class="content-shell">
+      <header class="app-topbar">
         <a class="brand" href="/" aria-label="Qalbu, beranda">
           <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="/assets/icons.svg#i-leaf"></use></svg></span>
           <span class="brand-name">Qalbu</span>
         </a>
-        <div class="mobile-topbar-actions">
-          <span class="privacy-chip">
-            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-lock"></use></svg>
-            <span>Riwayat lokal</span>
-          </span>
-          <button class="icon-btn" id="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Buka navigasi">
-            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-menu"></use></svg>
-          </button>
-        </div>
+        <button class="icon-btn menu-toggle" id="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Buka menu">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-menu"></use></svg>
+        </button>
       </header>
 
-      <main class="main">
+      <main class="main" id="main-content" tabindex="-1">
         <div class="main-inner">
           <header class="row-between">
             <div class="stack-sm grow">
-              <h1 class="headline-lg">Riwayat Refleksi</h1>
-              <p class="body-md muted max-prose">Riwayat percakapan disimpan di browser perangkat ini dan dapat dihapus kapan saja. Teks yang dikirim untuk refleksi tetap diproses server dan penyedia AI.</p>
+              <h1 class="headline-lg">Rasa terakhir</h1>
+              <p class="body-md muted max-prose">Rasa yang pernah kamu tulis disimpan di browser perangkat ini dan dapat dihapus kapan saja. Teks yang dikirim untuk refleksi tetap diproses server dan penyedia AI.</p>
             </div>
-            <a class="btn btn-primary" href="/chat?new=1">
-              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-add"></use></svg>
-              <span>Mulai Refleksi Baru</span>
+            <a class="btn btn-primary" href="/">
+              <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-edit"></use></svg>
+              <span>Tulis rasa baru</span>
             </a>
           </header>
 
           <div class="history-toolbar">
             <div class="field grow">
-              <label class="field-label" for="history-search">Cari riwayat refleksi</label>
+              <label class="field-label" for="history-search">Cari rasa terakhir</label>
               <div class="history-search">
                 <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-search"></use></svg>
                 <input id="history-search" type="search" inputmode="search" autocomplete="off" placeholder="Cari berdasarkan judul, perasaan, atau nama surah...">
@@ -118,46 +78,27 @@
             <p class="history-count" id="history-count" aria-live="polite"></p>
           </div>
 
-          <section id="history-page-list" class="history-page-list" aria-label="Daftar sesi refleksi"></section>
+          <section id="history-page-list" class="history-page-list" aria-label="Daftar rasa terakhir"></section>
 
           <section id="empty-state" class="empty-state" hidden>
             <div class="empty-state-icon" aria-hidden="true">
               <svg class="icon"><use href="/assets/icons.svg#i-spa"></use></svg>
             </div>
             <div class="stack-sm">
-              <h2 class="headline-sm" id="empty-title">Belum ada catatan refleksi</h2>
-              <p class="body-md muted" id="empty-copy">Ruang ini siap menemanimu kapan pun kamu ingin menuliskan pikiran dan mencari ketenangan.</p>
+              <h2 class="headline-sm" id="empty-title">Belum ada rasa tersimpan</h2>
+              <p class="body-md muted" id="empty-copy">Tulis apa yang terasa, nanti bisa kamu buka lagi di sini.</p>
             </div>
-            <a class="btn btn-primary history-empty-action" href="/chat?new=1">Mulai Refleksi Baru</a>
+            <a class="btn btn-primary history-empty-action" href="/">Tulis rasa baru</a>
           </section>
         </div>
       </main>
-
-      <nav class="mobile-bottom-nav" aria-label="Navigasi bawah">
-        <a class="mobile-nav-link" href="/">
-          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-home"></use></svg>
-          <span>Beranda</span>
-        </a>
-        <a class="mobile-nav-link" href="/chat">
-          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-forum"></use></svg>
-          <span>Refleksi</span>
-        </a>
-        <a class="mobile-nav-link" href="/ayat">
-          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-book"></use></svg>
-          <span>Ayat</span>
-        </a>
-        <a class="mobile-nav-link" href="/riwayat" aria-current="page">
-          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-history"></use></svg>
-          <span>Riwayat</span>
-        </a>
-      </nav>
     </div>
   </div>
 
   <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
 
   <dialog id="delete-modal" role="alertdialog" aria-labelledby="delete-title" aria-describedby="delete-copy">
-    <h2 class="headline-sm" id="delete-title">Hapus sesi refleksi ini?</h2>
+    <h2 class="headline-sm" id="delete-title">Hapus rasa ini?</h2>
     <p class="body-md muted dialog-copy" id="delete-copy">Catatan ini tersimpan secara lokal di browser-mu dan tidak dapat dipulihkan setelah dihapus.</p>
     <div class="modal-actions">
       <button class="btn btn-ghost" id="cancel-delete" type="button">Batal</button>

@@ -1,4 +1,4 @@
-/* Dataset catalog inside the shared Qalbu app shell. */
+/* Dataset catalog inside the shared Qalbu shell. */
 
 .dataset-inner {
   max-width: 1120px;
@@ -65,7 +65,7 @@
 .field select {
   width: 100%;
   min-height: 44px;
-  border: 1px solid var(--outline-variant);
+  border: 1px solid var(--outline);
   border-radius: var(--radius-md);
   background: var(--surface-lowest);
   color: var(--text);
@@ -262,7 +262,7 @@
   width: 100%;
   min-height: 80px;
   max-height: 180px;
-  border: 1px solid var(--outline-variant);
+  border: 1px solid var(--outline);
   border-radius: var(--radius-md);
   background: var(--surface-lowest);
   color: var(--text);
@@ -304,7 +304,7 @@
 .request-output {
   width: 100%;
   min-height: 150px;
-  border: 1px solid var(--outline-variant);
+  border: 1px solid var(--outline);
   border-radius: var(--radius-md);
   background: var(--surface-low);
   color: var(--text);

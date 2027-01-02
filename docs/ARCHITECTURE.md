@@ -145,14 +145,17 @@ vector-nya sudah ada di database sebelum aplikasi dipakai. Mengganti model lewat
      match_count, corpus_filter, rrf_k)` menjalankan arm dense (cosine, HNSW) dan arm leksikal
      (`to_tsvector('simple', content)` @@ tsquery OR-join dari token alfanumerik >=3 karakter
      yang bukan stopword). Kedua arm dipotong `min(4*match_count, 400)`, lalu digabung dengan
-     Reciprocal Rank Fusion `sum(1/(rrf_k + rank_arm))`, `rrf_k=60`. Kolom `score` berisi nilai
-     RRF; `cosine_score` dan `lexical_score` berisi skor mentah tiap arm (NULL jika tidak masuk
-     arm itu).
+     Reciprocal Rank Fusion berbobot dense: `1/(rrf_k + rank_dense) + 0.25/(rrf_k + rank_leksikal)`,
+     `rrf_k=60`. Bobot leksikal `0.25` mencegah satu kecocokan kata literal mengalahkan kemiripan
+     semantik. Kolom `score` berisi nilai RRF; `cosine_score` dan `lexical_score` berisi skor
+     mentah tiap arm (NULL jika tidak masuk arm itu).
    - `RETRIEVAL_MODE=vector`: `match_quran_chunks(embedding, match_count, corpus_filter)` saja.
 3. Buang result dengan skor cosine di bawah `MIN_RETRIEVAL_SCORE` (default `0.32`; hasil evaluasi
-   corpus saat ini ada di bagian evaluasi README). Pada mode hybrid ambang ini hanya berlaku
-   untuk arm cosine; kandidat dengan `lexical_score` tidak dibuang karena skor RRF tidak sebanding
-   dengan cosine.
+   corpus saat ini ada di bagian evaluasi README). Jika kandidat punya `cosine_score`, nilai itu
+   wajib lolos ambang meski ia juga cocok leksikal; kandidat leksikal murni (`cosine_score` NULL)
+   hanya menjadi fallback.
+3a. Jika pesan menyebut rujukan ayat eksplisit (`QS 39:53`, `surah 39 ayat 53`, `ayat 39:53`),
+   pipeline mengambil parent langsung lewat `get_verse_documents` dan melewati pencarian semantik.
 4. Deduplicate berdasarkan `parent_id`; child terkuat mewakili satu parent.
 5. Batasi parent ke `RETRIEVAL_PARENT_K` (default `4`).
 6. Ambil row lengkap dari `quran_documents`.

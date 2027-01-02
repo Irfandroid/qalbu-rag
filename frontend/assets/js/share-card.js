@@ -10,6 +10,7 @@ const GOLD = "#c6a66b";
 
 let dialog;
 let canvas;
+let captionBox;
 let status;
 let activeTrigger;
 let activeData;
@@ -29,6 +30,11 @@ function ensureDialog() {
   canvas.width = CARD_WIDTH;
   canvas.height = CARD_HEIGHT;
   canvas.setAttribute("role", "img");
+  captionBox = document.createElement("textarea");
+  captionBox.className = "input share-caption";
+  captionBox.readOnly = true;
+  captionBox.hidden = true;
+  captionBox.setAttribute("aria-label", "Caption kartu untuk disalin manual");
   const actions = document.createElement("div");
   actions.className = "modal-actions";
   const download = document.createElement("button");
@@ -50,9 +56,11 @@ function ensureDialog() {
   status = document.createElement("p");
   status.className = "body-sm muted";
   status.setAttribute("role", "status");
-  dialog.append(title, canvas, status, actions);
+  dialog.append(title, canvas, captionBox, status, actions);
   dialog.addEventListener("close", () => {
     status.textContent = "";
+    captionBox.hidden = true;
+    captionBox.value = "";
     activeTrigger?.focus?.();
   });
   document.body.append(dialog);
@@ -243,7 +251,12 @@ async function copyCaption() {
     await navigator.clipboard.writeText(caption);
     status.textContent = "Caption tersalin.";
   } catch {
-    status.textContent = "Gagal menyalin caption. Salin manual dari kotak caption.";
+    captionBox.value = caption;
+    captionBox.hidden = false;
+    captionBox.focus();
+    captionBox.select();
+    status.textContent =
+      "Caption tidak dapat disalin otomatis. Teks tersedia di bawah untuk disalin manual.";
   }
 }
 
@@ -264,6 +277,8 @@ export async function openShareCard(data, trigger) {
   }
   drawCard(data);
   status.textContent = "";
+  captionBox.hidden = true;
+  captionBox.value = "";
   if (!dialog.open) dialog.showModal();
   dialog.querySelector(".btn-ghost")?.focus();
 }

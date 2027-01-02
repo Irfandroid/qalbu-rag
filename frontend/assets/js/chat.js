@@ -166,16 +166,19 @@ document.querySelectorAll(".suggestion").forEach((button) => {
   });
 });
 
-let autoSendDraft = false;
 try {
   const draft = sessionStorage.getItem(DRAFT_KEY);
   if (draft) message.value = draft;
-  autoSendDraft =
-    new URLSearchParams(window.location.search).get("autosend") === "1" && !!draft;
 } catch {
   // Draft handoff is optional; the composer still works without storage.
 }
 
 resizeComposer();
 updateComposerState();
-if (autoSendDraft) submit(message.value);
+function autosendDraft() {
+  if (!submitting && document.body.dataset.autosend === "1" && message.value.trim()) {
+    submit(message.value);
+  }
+}
+if (document.readyState === "complete") autosendDraft();
+else window.addEventListener("load", autosendDraft, { once: true });

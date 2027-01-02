@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#183D32">
   <meta name="google" content="notranslate">
-  <title>Sesi Refleksi · Qalbu</title>
+  <title>Hasil · Qalbu</title>
   <link rel="icon" href="/assets/logo-64.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/logo-180.png">
   <link rel="stylesheet" href="/assets/css/tokens.css">
@@ -14,103 +14,47 @@
   <script type="module" src="/assets/js/theme.js"></script>
 </head>
 <body data-page="chat">
-  <a class="skip-link" href="#chat-main">Lewati ke percakapan</a>
+  <a class="skip-link" href="#chat-main">Lewati ke hasil</a>
   <div class="app-shell" id="app-shell">
-    <aside class="sidebar" id="sidebar" aria-label="Navigasi Qalbu">
-      <button class="sidebar-close" id="sidebar-close" type="button" aria-label="Tutup navigasi">
+    <aside class="sidebar" id="sidebar" aria-label="Menu" inert aria-hidden="true">
+      <button class="sidebar-close" id="sidebar-close" type="button" aria-label="Tutup menu">
         <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-close"></use></svg>
         <span>Tutup</span>
       </button>
-      <div class="sidebar-top">
-        <a class="brand" href="/" aria-label="Qalbu, beranda">
-          <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="/assets/icons.svg#i-leaf"></use></svg></span>
-          <span class="brand-copy">
-            <span class="brand-name">Qalbu</span>
-            <span class="brand-sub">Ruang Refleksi</span>
-          </span>
-        </a>
-
-        <button class="btn btn-primary btn-block" id="new-chat-sidebar" type="button">
-          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-edit"></use></svg>
-          <span>Sesi Refleksi Baru</span>
-        </button>
-
-        <nav class="nav" aria-label="Navigasi utama">
-          <a class="nav-link" href="/">
-            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-home"></use></svg>
-            <span>Beranda</span>
-          </a>
-          <a class="nav-link" href="/chat" aria-current="page">
-            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-forum"></use></svg>
-            <span>Sesi Refleksi</span>
-          </a>
-          <a class="nav-link" href="/ayat">
-            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-book"></use></svg>
-            <span>Ayat Hari Ini</span>
-          </a>
-          <a class="nav-link" href="/riwayat">
-            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-history"></use></svg>
-            <span>Riwayat Refleksi</span>
-          </a>
-          <a class="nav-link" href="/pengaturan">
-            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-settings"></use></svg>
-            <span>Pengaturan</span>
-          </a>
-        </nav>
-
-        <section class="sidebar-recent" aria-labelledby="recent-title">
-          <h2 class="sidebar-section-label" id="recent-title">Refleksi terakhir</h2>
-          <div id="history-list" class="history-list">
-            <p class="history-empty">Belum ada chat tersimpan.</p>
-          </div>
-        </section>
-      </div>
-
-      <div class="sidebar-footer">
-        <div class="privacy-badge">
-          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-lock"></use></svg>
-          <span>Riwayat lokal di browser</span>
+      <section class="sidebar-recent" aria-labelledby="recent-title">
+        <h2 class="sidebar-section-label" id="recent-title"><a href="/riwayat">Rasa terakhir</a></h2>
+        <div id="history-list" class="history-list">
+          <p class="history-empty">Belum ada rasa tersimpan.</p>
         </div>
-        <a class="account-link" href="/pengaturan" aria-label="Akun dan pengaturan">
-          <span class="account-avatar" data-account-initials>Q</span>
-          <span class="account-copy">
-            <span class="account-name" data-account-name>Tamu</span>
-            <span class="account-sub" data-account-status>Akun belum terhubung</span>
-          </span>
+      </section>
+      <nav class="sidebar-nav" aria-label="Menu lainnya">
+        <a class="nav-link" href="/ayat">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-book"></use></svg>
+          <span>Ayat Hari Ini</span>
         </a>
-      </div>
+        <a class="nav-link" href="/hadis">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-scroll"></use></svg>
+          <span>Hadis Hari Ini</span>
+        </a>
+        <a class="nav-link" href="/pengaturan">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-settings"></use></svg>
+          <span>Pengaturan</span>
+        </a>
+      </nav>
     </aside>
 
     <main class="content-shell chat-shell" id="chat-main" tabindex="-1">
-      <header class="chat-header">
-        <div class="chat-header-start">
-          <button class="icon-btn mobile-only" id="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Buka navigasi">
-            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-menu"></use></svg>
-          </button>
-          <div class="chat-title-wrap">
-            <div class="chat-title-row">
-              <h1 id="chat-title">Sesi Refleksi</h1>
-            </div>
-            <p class="chat-title-sub">Ruang refleksi · sumber ditampilkan terpisah</p>
-          </div>
-        </div>
-
-        <div class="header-actions">
-          <span class="safety-status">Pemeriksaan keselamatan aktif</span>
-          <div class="account" id="account" hidden>
-            <button class="btn btn-secondary btn-sm" id="account-signin" type="button">Masuk dengan Google</button>
-            <div class="account-user" id="account-user" hidden>
-              <img class="account-avatar-img" id="account-avatar" alt="" width="28" height="28" referrerpolicy="no-referrer">
-              <span class="account-email" id="account-email"></span>
-              <button class="btn btn-ghost btn-sm" id="account-signout" type="button">Keluar</button>
-            </div>
-          </div>
-          <button class="btn btn-primary btn-sm" id="new-chat" type="button">
-            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-add"></use></svg>
-            <span>Sesi baru</span>
-          </button>
-        </div>
+      <header class="app-topbar">
+        <a class="brand" href="/" aria-label="Qalbu, beranda">
+          <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="/assets/icons.svg#i-leaf"></use></svg></span>
+          <span class="brand-name">Qalbu</span>
+        </a>
+        <button class="icon-btn menu-toggle" id="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Buka menu">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-menu"></use></svg>
+        </button>
       </header>
+
+      <h1 class="sr-only" id="chat-title">Rasa</h1>
 
       <aside class="disclaimer" aria-labelledby="disclaimer-summary">
         <span class="disclaimer-rule" aria-hidden="true"></span>
@@ -123,46 +67,28 @@
         <button class="disclaimer-toggle" id="disclaimer-toggle" type="button" aria-expanded="false" aria-controls="disclaimer-detail">Baca selengkapnya</button>
       </aside>
 
-      <div class="conversation" id="conversation" role="log" aria-live="polite" aria-label="Percakapan refleksi">
-        <div class="day">Momen refleksi</div>
-        <article class="message-row assistant">
-          <img class="avatar" src="/assets/logo-64.png" alt="" aria-hidden="true" width="32" height="32">
-          <div class="bubble intro-bubble">
-            <p class="response-kicker">Ruang refleksi</p>
-            <p>Apa yang sedang memenuhi pikiranmu? Ceritakan secukupnya. Aku akan membantu mencari ayat dan tafsir yang relevan, tanpa menentukan makna atau keputusan untukmu.</p>
-            <small class="meta">Qalbu · Pendamping refleksi</small>
-          </div>
-        </article>
+      <div class="conversation" id="conversation" role="log" aria-live="polite" aria-label="Percakapan">
         <div id="result"></div>
       </div>
 
       <form class="composer" id="chat-form">
         <p class="auth-note" id="auth-note" role="status" hidden></p>
-        <div class="suggestions" aria-label="Contoh refleksi">
-          <button class="suggestion" type="button">Aku sedang cemas tentang masa depan</button>
-          <button class="suggestion" type="button">Aku merasa usahaku tidak menghasilkan apa-apa</button>
-          <button class="suggestion" type="button">Aku merasa kehilangan arah</button>
-        </div>
-        <label class="composer-label" for="message">Tulis refleksimu</label>
+        <label class="composer-label" for="message">Tulis lagi</label>
         <div class="composer-box">
-          <textarea id="message" name="message" maxlength="1500" rows="2" inputmode="text" autocomplete="off" autocapitalize="sentences" aria-describedby="composer-hint" placeholder="Contoh: Aku cemas menghadapi ujian besok"></textarea>
-          <button class="send" id="send" type="submit" aria-label="Kirim refleksi">
-            <span>Kirim</span>
-            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-send"></use></svg>
+          <textarea id="message" name="message" maxlength="1500" rows="1" inputmode="text" autocomplete="off" autocapitalize="sentences" aria-describedby="composer-hint" placeholder="Tulis apa yang terasa..."></textarea>
+          <button class="send" id="send" type="submit" aria-label="Kirim">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-arrow-up"></use></svg>
           </button>
         </div>
-        <div class="hint" id="composer-hint">
-          <span class="hint-copy">Enter untuk kirim · Shift + Enter untuk baris baru · Maksimum 1500 karakter. Qalbu bukan fatwa, terapi, atau layanan krisis.</span>
-          <span class="char-count" id="char-count">0/1500</span>
-        </div>
+        <p class="sr-only" id="composer-hint">Tekan Enter untuk mengirim, Shift+Enter untuk baris baru. Maksimum 1500 karakter.</p>
       </form>
     </main>
   </div>
 
   <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
 
-  <script type="module" src="/assets/js/chat.js"></script>
   <script type="module" src="/assets/js/history.js"></script>
+  <script type="module" src="/assets/js/chat.js"></script>
   <script type="module" src="/assets/js/sidebar.js"></script>
   <script type="module" src="/assets/js/disclaimer.js"></script>
   <script type="module" src="/assets/js/auth.js"></script>

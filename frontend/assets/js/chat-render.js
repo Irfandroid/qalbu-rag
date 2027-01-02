@@ -1,6 +1,5 @@
 // DOM rendering for chat messages, citations, and safety responses.
 
-const AVATAR_TEXT = "Q";
 const FALLBACK_PATTERN =
   /refleksi ai (sedang )?(tidak tersedia|belum tersedia)/i;
 const DEFAULT_TRANSLATION_NAME = "Terjemahan Indonesia";
@@ -9,7 +8,7 @@ const MISSING_TRANSLATION =
 const MISSING_ARABIC = "Teks Arab tidak tersedia pada sumber ini.";
 const MISSING_TAFSIR = "Tafsir tidak tersedia pada sumber ini.";
 const WHY_SOURCE =
-  "Qalbu mencocokkan konteks ceritamu dengan sumber yang tersedia. " +
+  "Ayat dicocokkan dari ceritamu dengan sumber yang tersedia. " +
   "Kamu tetap bebas menilai apakah kaitannya terasa relevan.";
 const SLOW_LOADING_DELAY_MS = 8000;
 const SLOW_LOADING_NOTE =
@@ -19,16 +18,6 @@ function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function avatar() {
-  const node = element("img", "avatar");
-  node.src = "/assets/logo-64.png";
-  node.alt = "";
-  node.width = 34;
-  node.height = 34;
-  node.setAttribute("aria-hidden", "true");
   return node;
 }
 
@@ -48,7 +37,7 @@ function buildReference(reference) {
 function buildEvidence(source) {
   const card = element("section", "evidence");
   const head = element("div", "evidence-head");
-  const name = element("span", "", "Al-Qur’an · " + source.surah_name);
+  const name = element("span", "", "QS. " + source.surah_name);
   const ayah = element(
     "small",
     "",
@@ -78,11 +67,7 @@ function buildEvidence(source) {
 
   const tafsir = element("details", "tafsir");
   tafsir.append(
-    element(
-      "summary",
-      "",
-      source.tafsir ? "Baca tafsir sumber" : "Tafsir belum tersedia",
-    ),
+    element("summary", "", source.tafsir ? "Tafsir" : "Tafsir belum tersedia"),
     element("p", "", source.tafsir || MISSING_TAFSIR),
   );
 
@@ -101,10 +86,7 @@ function buildSources(data) {
       element("summary", "", "Mengapa sumber ini muncul?"),
       element("p", "", WHY_SOURCE),
     );
-    section.append(
-      element("div", "references-title", "Ayat dan tafsir untuk direnungkan"),
-      why,
-    );
+    section.append(element("div", "references-title", "Ayat untuk direnungkan"), why);
   }
 
   if (!evidence.length) {
@@ -148,6 +130,10 @@ function buildHadiths(data) {
       link.href = hadith.source_url;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
+      link.setAttribute(
+        "aria-label",
+        "Buka di HadeethEnc.com: " + (hadith.title || "hadis ini"),
+      );
       card.append(link);
     }
     section.append(card);
@@ -157,6 +143,7 @@ function buildHadiths(data) {
 
 function buildMessageRow(kind) {
   const row = element("article", "message-row " + kind);
+  row.setAttribute("aria-label", kind === "user" ? "Kamu" : "Qalbu");
   return row;
 }
 
@@ -182,7 +169,7 @@ export function createChatRenderer({ result, conversation, onRetry }) {
   function addUser(text) {
     const item = buildMessageRow("user");
     const bubble = element("div", "bubble");
-    bubble.append(element("p", "", text), element("small", "meta", "Refleksimu"));
+    bubble.append(element("p", "", text));
     item.append(bubble);
     result.before(item);
     scrollToLatest();
@@ -192,9 +179,8 @@ export function createChatRenderer({ result, conversation, onRetry }) {
     clearPending();
     const item = buildMessageRow("assistant");
     const bubble = element("div", "bubble skeleton");
-    bubble.setAttribute("aria-label", "Qalbu sedang menyiapkan refleksi");
     bubble.innerHTML =
-      '<div class="bone"></div><div class="bone"></div><div class="bone"></div>';
+      '<div class="bone" aria-hidden="true"></div><div class="bone" aria-hidden="true"></div><div class="bone" aria-hidden="true"></div>';
     const note = element(
       "p",
       "loading-note",
@@ -205,7 +191,7 @@ export function createChatRenderer({ result, conversation, onRetry }) {
     slowLoadingTimer = setTimeout(() => {
       note.textContent = SLOW_LOADING_NOTE;
     }, SLOW_LOADING_DELAY_MS);
-    item.append(avatar(), bubble);
+    item.append(bubble);
     result.before(item);
     pendingRow = item;
     conversation.setAttribute("aria-busy", "true");
@@ -225,30 +211,19 @@ export function createChatRenderer({ result, conversation, onRetry }) {
 
     const item = buildMessageRow("assistant");
     const bubble = element("div", "bubble" + (isFallback ? " fallback" : ""));
-    bubble.append(
-      element(
-        "div",
-        "response-kicker",
-        isFallback
-          ? "Sumber untuk direnungkan"
-          : isHadith
-            ? "Hadis untuk direnungkan"
-            : "Ruang refleksi",
-      ),
-      element("p", "reflection-text", data.answer || ""),
-    );
+    bubble.append(element("p", "reflection-text", data.answer || ""));
     if (!isFallback && !isHadith) {
       bubble.append(
         element(
           "small",
           "meta reflection-attribution",
-          "Ditulis oleh AI Qalbu · teks sumber ditampilkan apa adanya",
+          "Refleksi AI · sumber ditampilkan apa adanya",
         ),
       );
     }
     if (hasHadiths) bubble.append(buildHadiths(data));
     if (hasSources) bubble.append(buildSources(data));
-    item.append(avatar(), bubble);
+    item.append(bubble);
     result.before(item);
     scrollToLatest();
   }
@@ -262,7 +237,7 @@ export function createChatRenderer({ result, conversation, onRetry }) {
     retry.type = "button";
     retry.onclick = onRetry;
     bubble.append(element("p", "", text), retry);
-    item.append(avatar(), bubble);
+    item.append(bubble);
     result.before(item);
     scrollToLatest();
   }
@@ -280,7 +255,7 @@ export function createChatRenderer({ result, conversation, onRetry }) {
       call.href = data.tel;
       bubble.append(call);
     }
-    item.append(avatar(), bubble);
+    item.append(bubble);
     result.before(item);
     title.tabIndex = -1;
     title.focus();

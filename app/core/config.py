@@ -56,6 +56,7 @@ class Settings(BaseSettings):
     top_k_retrieval: int = 15
     retrieval_parent_k: int = 4
     retrieval_mode: Literal["vector", "hybrid"] = "hybrid"
+    min_hadith_score: float = 0.55
     max_context_tokens: int = 1800
     request_timeout_seconds: float = 240
     chat_rate_limit_per_minute: int = 10

@@ -47,6 +47,7 @@ function announce(message) {
 }
 
 function showError(message, retry = true) {
+  card.setAttribute("aria-busy", "false");
   statusNode.hidden = false;
   statusNode.className = "status error";
   statusNode.replaceChildren(element("span", "", message));
@@ -95,7 +96,10 @@ function isOfficialKemenag(data) {
 
 function render(data) {
   const range = ayahRange(data);
-  title.textContent = "QS. " + data.surah_name + ": " + range;
+  const headingText = "QS. " + data.surah_name + ": " + range;
+  title.textContent = headingText;
+  document.title = headingText + " · Qalbu";
+  card.setAttribute("aria-busy", "false");
   statusNode.hidden = true;
   card.replaceChildren();
 
@@ -109,10 +113,10 @@ function render(data) {
       "Surah ke-" + data.surah_number + " • Ayat " + range,
     ),
   );
-  heading.append(
-    eyebrow,
-    element("h2", "", "QS. " + data.surah_name + ": " + range),
-  );
+  const headingNode = element("h2", "", headingText);
+  headingNode.id = "verse-title";
+  heading.append(eyebrow, headingNode);
+  card.setAttribute("aria-labelledby", "verse-title");
   const ref = element("small", "", data.surah_number + ":" + range);
   head.append(heading, ref);
 
@@ -190,6 +194,7 @@ async function load() {
   statusNode.hidden = false;
   statusNode.className = "status";
   statusNode.textContent = "Memuat detail ayat…";
+  card.setAttribute("aria-busy", "true");
   card.replaceChildren();
   card.hidden = true;
 

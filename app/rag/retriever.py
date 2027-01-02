@@ -79,12 +79,12 @@ class QuranRetriever:
         return parents
 
     def _passes_threshold(self, result: RetrievalResult) -> bool:
-        """Cosine cutoff applies to the dense arm only; lexical hits always pass."""
+        """Use the dense cutoff when cosine exists; lexical-only rows are fallback."""
         if self.retrieval_mode != "hybrid":
             return result.score >= self.min_score
-        if result.lexical_score is not None:
-            return True
-        return result.cosine_score is not None and result.cosine_score >= self.min_score
+        if result.cosine_score is not None:
+            return result.cosine_score >= self.min_score
+        return result.lexical_score is not None
 
 
 def _strongest_child_per_parent(

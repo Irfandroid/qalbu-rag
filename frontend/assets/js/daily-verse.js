@@ -155,6 +155,7 @@ function render(data, detail) {
   share.type = "button";
   share.className = "btn btn-secondary btn-sm";
   share.textContent = "Bagikan";
+  share.setAttribute("aria-label", "Bagikan " + referenceLabel(data));
   share.addEventListener("click", () =>
     openShareCard(
       {

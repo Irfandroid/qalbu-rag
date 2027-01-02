@@ -13,7 +13,7 @@
   align-items: center;
   gap: 2px;
   padding: 4px;
-  border: 1px solid var(--outline-variant);
+  border: 1px solid var(--outline);
   border-radius: var(--radius-md);
   background: var(--surface);
 }
@@ -45,6 +45,7 @@
 .segment.active {
   background: var(--surface-lowest);
   color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--primary);
 }
 
 .transparency-list {

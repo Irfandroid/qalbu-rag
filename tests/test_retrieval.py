@@ -148,7 +148,6 @@ async def test_hybrid_threshold_gates_dense_arm_but_admits_lexical_hits():
     assert [item.parent_id for item in results] == [
         "dense-strong",
         "lexical-only",
-        "weak-cosine-with-lexical",
     ]
 
 

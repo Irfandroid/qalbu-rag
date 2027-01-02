@@ -5,7 +5,7 @@ import asyncpg
 
 from app.models.quran import QuranDocument
 from app.models.rag import RetrievalResult
-from app.quran.catalog import CORPUS
+from app.quran.catalog import CORPUS, parent_id
 
 
 def vector_literal(embedding: Sequence[float]) -> str:
@@ -67,6 +67,10 @@ class PostgresQuranRepository:
             language,
         )
         return [dict(row) for row in rows]
+
+    async def get_verse_documents(self, verse_keys: list[str]) -> list[QuranDocument]:
+        ids = [parent_id(self.corpus, key) for key in verse_keys]
+        return await self.get_documents(ids)
 
     async def get_documents(self, ids: list[str]) -> list[QuranDocument]:
         if not ids:

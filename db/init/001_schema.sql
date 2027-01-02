@@ -107,8 +107,10 @@ $$;
 -- "di"/"ke"/"ya" from matching nearly every translation, and a literal
 -- Indonesian function-word stoplist is excluded because the 'simple' config
 -- has no stopword list of its own. A stopword-only query yields tsq NULL.
--- score = sum over arms of 1 / (rrf_k + rank_in_arm); cosine_score and
+-- score = dense 1/(rrf_k+rank) + 0.25 * lexical 1/(rrf_k+rank); cosine_score and
 -- lexical_score are the raw per-arm values, NULL when a child missed that arm.
+-- The lexical weight is deliberately below 1 so one literal word match cannot
+-- outrank a strong semantic match in this sensitive domain.
 create or replace function public.match_quran_chunks_hybrid(
   query_embedding vector(768),
   query_text text,
@@ -137,6 +139,7 @@ as $$
   with params as (
     select
       greatest(rrf_k, 1) as rrf_k,
+      0.25::double precision as lexical_weight,
       array[
         'ada', 'adalah', 'agar', 'agak', 'akan', 'aku', 'amat', 'anda',
         'apa', 'apabila', 'apakah', 'atau', 'bagaimana', 'bahwa', 'bahkan',
@@ -160,6 +163,7 @@ as $$
   arm_query as (
     select
       p.rrf_k,
+      p.lexical_weight,
       case
         when q.tsquery_text is null then null
         else to_tsquery('simple', q.tsquery_text)
@@ -221,7 +225,7 @@ as $$
       coalesce(v.child_id, l.child_id) as child_id,
       (
         coalesce(1.0 / (p.rrf_k + v.arm_rank), 0.0)
-        + coalesce(1.0 / (p.rrf_k + l.arm_rank), 0.0)
+        + coalesce(p.lexical_weight / (p.rrf_k + l.arm_rank), 0.0)
       )::double precision as score,
       v.cosine_score,
       l.lexical_score

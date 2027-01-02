@@ -335,18 +335,26 @@ def test_dataset_page_contains_manual_request_form():
     assert "Clipboard tidak tersedia" in script
 
 
-def test_homepage_links_to_manual_dataset_request():
+def test_homepage_keeps_a_single_writing_focus():
     response = TestClient(app).get("/")
 
     assert response.status_code == 200
-    assert "/dataset#request-dataset" in response.text
+    assert 'id="home-form"' in response.text
+    assert "/dataset#request-dataset" not in response.text
+    assert 'id="daily-verse"' not in response.text
+    assert "prompt-chip" not in response.text
+    assert "today-label" not in response.text
 
 
-def test_homepage_contains_daily_verse_region():
-    response = TestClient(app).get("/")
+def test_daily_verse_region_lives_on_ayat_page():
+    client = TestClient(app)
+    home = client.get("/")
+    ayat = client.get("/ayat")
     script = Path("frontend/assets/js/daily-verse.js").read_text(encoding="utf-8")
 
-    assert response.status_code == 200
-    assert 'id="daily-verse"' in response.text
+    assert home.status_code == 200
+    assert ayat.status_code == 200
+    assert 'id="daily-verse"' not in home.text
+    assert 'id="daily-verse"' in ayat.text
     assert "/api/v1/dataset/verse-of-day" in script
     assert "source_status" in script

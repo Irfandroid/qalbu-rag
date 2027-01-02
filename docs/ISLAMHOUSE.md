@@ -61,6 +61,7 @@ dan migrasi lokal `db/init/001_schema.sql`.
 ## Tambahan adaptasi
 
 - Chat dengan kata `hadis`/`hadits` mengambil maksimal 3 hadis dari tabel `islamhouse_hadiths` (embedding 768) dan menampilkan teks persis tanpa memanggil LLM untuk meringkas. Label sumber `Sumber: HadeethEnc.com` tampil di tiap kartu hadis.
+- Hadis pendamping/query hadis hanya ditampilkan bila skor cosine mencapai `MIN_HADITH_SCORE` (default `0.55`), agar hadis tidak relevan tidak ikut tampil di konteks sensitif.
 - `assess_contextual_response` menolak frasa parafrase/ringkasan pada jawaban yang memakai sumber IslamHouse (`islamhouse_rewrite`).
 - `/api/v1/dataset/*` membaca corpus aktif: manifest Kemenag atau baris DB untuk corpus `qalbu-quranenc-*` (katalog dinamis, ayat harian, detail ayat).
 - Lapor kesalahan terjemahan: `python -m scripts.islamhouse.quranenc --translation indonesian_affairs --sura 1 --aya 1 --report-note "catatan"`.

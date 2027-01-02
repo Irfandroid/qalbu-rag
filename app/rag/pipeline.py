@@ -53,10 +53,29 @@ def _snippet(content: str) -> str:
 
 
 _HADITH_QUERY = re.compile(r"\b(hadis|hadits|hadist|hadeeth)\b", re.IGNORECASE)
+_VERSE_REFERENCE = re.compile(
+    r"\b(?:qs\.?|qur['’]?an|surah|surat|ayat)\s*(?:ke[-\s]?)?"
+    r"(\d{1,3})\s*(?:[:.]\s*|ayat\s+)(\d{1,3})\b",
+    re.IGNORECASE,
+)
+MAX_VERSE_REFERENCES = 3
 
 
 def _is_hadith_query(message: str) -> bool:
     return _HADITH_QUERY.search(message) is not None
+
+
+def extract_verse_references(message: str) -> list[str]:
+    """Extract explicit surah:ayah lookups so retrieval cannot drift to another verse."""
+    references: list[str] = []
+    for surah_text, ayah_text in _VERSE_REFERENCE.findall(message):
+        surah, ayah = int(surah_text), int(ayah_text)
+        if not (1 <= surah <= 114 and 1 <= ayah <= 286):
+            continue
+        key = f"{surah}:{ayah}"
+        if key not in references:
+            references.append(key)
+    return references[:MAX_VERSE_REFERENCES]
 
 
 def build_retrieval_query(message: str, history: Sequence[ChatHistoryItem]) -> str:
@@ -104,6 +123,7 @@ class QalbuRAG:
         crisis_line_label: str = "Layanan darurat setempat",
         max_context_tokens: int = 1800,
         generation_timeout_seconds: float | None = None,
+        min_hadith_score: float = 0.55,
     ) -> None:
         self.safety = safety
         self.retriever = retriever
@@ -114,6 +134,7 @@ class QalbuRAG:
         self.crisis_line_label = crisis_line_label
         self.max_context_tokens = max_context_tokens
         self.generation_timeout_seconds = generation_timeout_seconds
+        self.min_hadith_score = min_hadith_score
         self.max_answer_tokens = 72
 
     async def stream_events(
@@ -150,7 +171,7 @@ class QalbuRAG:
         retrieval_started = time.perf_counter()
         retrieval_query = build_retrieval_query(request.message, request.history)
         _matches, documents = await self._retrieve(
-            retrieval_query, request_id, intent
+            retrieval_query, request_id, intent, direct_query=request.message
         )
         retrieval_ms = self._elapsed_ms(retrieval_started)
 
@@ -260,9 +281,14 @@ class QalbuRAG:
         query: str,
         request_id: str,
         intent: IntentDecision,
+        *,
+        direct_query: str | None = None,
     ) -> tuple[list[RetrievalResult], list[QuranDocument]]:
         if not intent.requires_quran:
             return [], []
+        direct = await self._direct_documents(direct_query or query)
+        if direct:
+            return [], direct
         matches = await self.retriever.search(query, request_id)
         candidates = await self.retriever.repository.get_documents(
             [result.parent_id for result in matches]
@@ -273,6 +299,24 @@ class QalbuRAG:
             if not bool(document.metadata.get("accusatory", False))
         ][: self.retriever.parent_k]
         return matches, documents
+
+    async def _direct_documents(self, query: str) -> list[QuranDocument]:
+        verse_keys = extract_verse_references(query)
+        if not verse_keys:
+            return []
+        lookup = getattr(self.retriever.repository, "get_verse_documents", None)
+        if lookup is None:
+            return []
+        try:
+            documents = await lookup(verse_keys)
+        except Exception:
+            logger.exception("direct_verse_lookup_failed")
+            return []
+        return [
+            document
+            for document in documents
+            if not bool(document.metadata.get("accusatory", False))
+        ][:MAX_VERSE_REFERENCES]
 
     async def _lookup_hadiths(
         self, message: str, request_id: str, limit: int = 3
@@ -288,6 +332,12 @@ class QalbuRAG:
         except Exception:
             logger.exception("hadith_retrieval_failed request_id=%s", request_id)
             return []
+        relevant = [
+            row
+            for row in rows
+            if row.get("score") is not None
+            and float(row["score"]) >= self.min_hadith_score
+        ]
         return [
             HadithEvidence(
                 hadith_id=str(row["hadith_id"]),
@@ -300,7 +350,7 @@ class QalbuRAG:
                 attribution=row.get("attribution"),
                 source_url=row.get("source_url"),
             )
-            for row in rows
+            for row in relevant
         ]
 
     async def _hadith_response(

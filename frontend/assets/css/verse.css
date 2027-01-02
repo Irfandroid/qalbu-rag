@@ -68,8 +68,8 @@
 }
 
 .verse-arabic-wrap .arabic {
-  font-size: 32px;
-  line-height: 68px;
+  font-size: 28px;
+  line-height: 58px;
 }
 
 .verse-section {
@@ -101,8 +101,8 @@
 
 .verse-section .tafsir-copy {
   color: var(--text-muted);
-  font-size: 14px;
-  line-height: 24px;
+  font-size: 13px;
+  line-height: 22px;
 }
 
 .verse-foot {
@@ -155,7 +155,7 @@
   }
 
   .verse-arabic-wrap .arabic {
-    font-size: 26px;
-    line-height: 56px;
+    font-size: 24px;
+    line-height: 52px;
   }
 }

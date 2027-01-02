@@ -7,7 +7,7 @@ from app.models.chat import ChatRequest, QalbuResponse, QuranReference
 from app.models.quran import QuranDocument
 from app.models.rag import RetrievalResult
 from app.rag.citation_validator import CitationValidator
-from app.rag.pipeline import QalbuRAG
+from app.rag.pipeline import QalbuRAG, extract_verse_references
 from app.rag.query_processing import classify_intent
 from app.safety.guardrails import SafetyGuardrails, SafetyLevel
 
@@ -420,3 +420,79 @@ async def test_no_context_keeps_high_distress_note_without_sources():
     assert result["mode"] == "no_source"
     assert result["references"] == []
     assert "orang tepercaya" in (result["safety_note"] or "")
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        ("Ayat 39:53 terjemahannya apa?", ["39:53"]),
+        ("QS 2:286 dan surah 94 ayat 5", ["2:286", "94:5"]),
+        ("Aku cemas jam 20:30 malam ini", []),
+        ("Surah 115 ayat 1", []),
+    ],
+)
+def test_extract_verse_references_parses_explicit_lookups(message, expected):
+    assert extract_verse_references(message) == expected
+
+
+@pytest.mark.asyncio
+async def test_direct_verse_lookup_wins_over_semantic_drift():
+    class VerseRepository(Repository):
+        def __init__(self) -> None:
+            super().__init__()
+            self.requested: list[str] = []
+
+        async def get_verse_documents(self, verse_keys: list[str]):
+            self.requested = verse_keys
+            return [self.document]
+
+    repository = VerseRepository()
+    rag = build_rag(VectorRetriever(repository), FailingLLM())
+
+    _, documents = await rag._retrieve(
+        "Ayat 39:53 terjemahannya apa?",
+        "test",
+        classify_intent("Ayat 39:53 terjemahannya apa?"),
+    )
+
+    assert repository.requested == ["39:53"]
+    assert [document.id for document in documents] == [SOURCE_ID]
+
+
+@pytest.mark.asyncio
+async def test_low_score_companion_hadith_is_not_attached():
+    class WeakHadithRepository(Repository):
+        async def match_hadiths(self, embedding, top_k=3, language="id"):
+            return [
+                {
+                    "hadith_id": "weak",
+                    "title": "Hadis jauh",
+                    "hadeeth": "Teks hadis.",
+                    "score": 0.2,
+                }
+            ]
+
+    class FakeEmbeddings:
+        async def embed_query(self, text: str) -> list[float]:
+            return [0.1, 0.2, 0.3]
+
+    class HadithRetriever(VectorRetriever):
+        embeddings = FakeEmbeddings()
+
+    llm = SequenceLLM(
+        [
+            QalbuResponse(
+                answer=(
+                    "Rasa hampa itu bisa terasa berat. Ayat ini mengajak hati mengingat Allah. "
+                    "Dalam tafsir yang tersedia, zikir mencakup tasbih dan tahmid."
+                ),
+                references=[QuranReference(parent_id=SOURCE_ID)],
+            )
+        ]
+    )
+    rag = build_rag(HadithRetriever(WeakHadithRepository()), llm)
+
+    result = await first_response(rag, "Aku merasa hampa")
+
+    assert result["mode"] == "grounded_reflection"
+    assert result["hadiths"] == []

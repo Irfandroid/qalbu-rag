@@ -314,6 +314,7 @@ manager, jangan commit ke Git. Compose meng-override host `postgres`/`ollama` se
 | `QALBU_HTTP_PORT` | Port publik lighttpd; `8000` lokal, `80` di VPS |
 | `QALBU_CORPUS` | Corpus aktif; default `qalbu-kemenag-v1`, rollback `qalbu-seed-v1` |
 | `MIN_RETRIEVAL_SCORE`, `TOP_K_RETRIEVAL`, `RETRIEVAL_PARENT_K` | Batas retrieval |
+| `MIN_HADITH_SCORE` | Batas cosine hadis pendamping/query hadis; default `0.55` |
 | `RETRIEVAL_MODE` | `hybrid` (default, dense + full-text dengan RRF) atau `vector` (hanya cosine) |
 | `REQUEST_TIMEOUT_SECONDS` | Batas satu permintaan chat; naikkan untuk CPU lambat |
 | `ALLOWED_ORIGINS` | Origin frontend yang diizinkan CORS |
@@ -331,10 +332,13 @@ hasil maksimal 100 child.
 
 Mode `hybrid` (default) memanggil RPC `match_quran_chunks_hybrid`: arm dense (cosine, HNSW) dan
 arm leksikal (`to_tsvector('simple', content)` dengan index GIN, token OR-join tanpa stopword
-Indonesia) digabung dengan Reciprocal Rank Fusion (`rrf_k=60`). `MIN_RETRIEVAL_SCORE` hanya
-menyaring arm cosine; hit leksikal selalu lolos. `RETRIEVAL_MODE=vector` mengembalikan jalur
-`match_quran_chunks` saja. Migration Supabase ada di
-[`supabase/migrations/20261227090000_qalbu_hybrid_retrieval.sql`](supabase/migrations/20261227090000_qalbu_hybrid_retrieval.sql).
+Indonesia) digabung dengan Reciprocal Rank Fusion (`rrf_k=60`). Bobot arm leksikal `0.25` dari arm
+dense agar satu kata literal tidak mengalahkan kemiripan semantik. `MIN_RETRIEVAL_SCORE` menyaring
+setiap kandidat yang punya skor cosine; kandidat leksikal murni hanya menjadi fallback saat cosine
+tidak tersedia. `RETRIEVAL_MODE=vector` mengembalikan jalur `match_quran_chunks` saja. Migration
+Supabase ada di
+[`supabase/migrations/20261227090000_qalbu_hybrid_retrieval.sql`](supabase/migrations/20261227090000_qalbu_hybrid_retrieval.sql)
+dan [`supabase/migrations/20270101090000_qalbu_hybrid_dense_weight.sql`](supabase/migrations/20270101090000_qalbu_hybrid_dense_weight.sql).
 
 Key Gemini baru dari AI Studio dapat berawalan `AQ.`. Adapter memakai Interactions API
 (`/v1beta/interactions`, `store=false`); endpoint lama `generateContent` akan menolak key tersebut.
@@ -469,6 +473,20 @@ tanpa pelanggaran gate, refusal pre-LLM 100%, dan grounded rate setidaknya sama 
 urutan pemenang correctness dulu, biaya kedua, latensi ketiga. `--reasoning-effort` hanya dikirim
 saat flag diberikan (env `OPENCODE_REASONING_EFFORT` diabaikan di sini) supaya pass default dan
 `low` terpisah. Butuh `OPENCODE_API_KEY` dan embedding provider yang aktif.
+
+## Harness pipeline
+
+```powershell
+python -m scripts.rag_harness "Aku sedih dan capek"
+python -m scripts.rag_harness --cases prompts.json --json trace.json
+```
+
+Menjalankan pesan lewat pipeline produksi (`QalbuRAG` + Postgres/Supabase + provider aktif) dan
+mencetak trace per tahap: safety, intent, query retrieval, skor dense/lexical, dokumen yang
+dipakai, panggilan LLM (prompt, konteks, referensi), log quality gate, event akhir, dan timing.
+`--cases` menerima list string atau object `{"message" | "query": "...", "history": [...]}`.
+Report JSON berisi trace lengkap termasuk isi konteks LLM; perlakukan file report seperti data
+percakapan.
 
 ## Batasan MVP
 

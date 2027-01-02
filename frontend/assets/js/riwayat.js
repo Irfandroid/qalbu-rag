@@ -54,7 +54,7 @@ function describe(item) {
   const source = template.content.querySelector(
     ".message-row.assistant .evidence-head span, .message-row.assistant .reference span",
   );
-  const title = (item.title || user?.textContent || "Sesi refleksi")
+  const title = (item.title || user?.textContent || "Rasa")
     .replace(/\s+/g, " ")
     .trim();
   const snippet = (user?.textContent || "")
@@ -82,11 +82,11 @@ function buildCard(entry) {
 
   const title = document.createElement("h2");
   title.className = "history-card-title";
-  title.textContent = entry.title || "Sesi refleksi";
+  title.textContent = entry.title || "Rasa";
 
   const snippet = document.createElement("p");
   snippet.className = "history-card-snippet";
-  snippet.textContent = entry.snippet || "Buka sesi untuk melihat percakapan.";
+  snippet.textContent = entry.snippet || "Buka untuk melihat percakapan.";
 
   const meta = document.createElement("div");
   meta.className = "history-card-meta";
@@ -112,7 +112,7 @@ function buildCard(entry) {
   const remove = document.createElement("button");
   remove.type = "button";
   remove.className = "history-delete";
-  remove.setAttribute("aria-label", "Hapus sesi " + (entry.title || "refleksi"));
+  remove.setAttribute("aria-label", "Hapus rasa " + (entry.title || "ini"));
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("class", "icon");
   svg.setAttribute("aria-hidden", "true");
@@ -147,11 +147,11 @@ function render() {
   empty.hidden = entries.length > 0;
   if (!entries.length) {
     if (all.length) {
-      emptyTitle.textContent = "Tidak ada riwayat yang cocok";
-      emptyCopy.textContent = "Coba kata kunci lain, atau mulai refleksi baru untuk menuliskan pikiranmu.";
+      emptyTitle.textContent = "Tidak ada rasa yang cocok";
+      emptyCopy.textContent = "Coba kata kunci lain, atau tulis rasa baru dari beranda.";
     } else {
-      emptyTitle.textContent = "Belum ada catatan refleksi";
-      emptyCopy.textContent = "Ruang ini siap menemanimu kapan pun kamu ingin menuliskan pikiran dan mencari ketenangan.";
+      emptyTitle.textContent = "Belum ada rasa tersimpan";
+      emptyCopy.textContent = "Tulis apa yang terasa, nanti bisa kamu buka lagi di sini.";
     }
   }
 }

@@ -71,7 +71,7 @@ function save() {
 
 function sessionTitle() {
   const firstUser = conversation.querySelector(".message-row.user .bubble p");
-  return firstUser?.textContent?.trim().slice(0, TITLE_LENGTH) || "Sesi refleksi";
+  return firstUser?.textContent?.trim().slice(0, TITLE_LENGTH) || "Rasa";
 }
 
 function sessionReference() {
@@ -94,6 +94,7 @@ function updateHeaderTitle() {
   if (!chatTitle) return;
   chatTitle.textContent = sessionTitle();
 }
+
 
 function replaceUrl(query = "") {
   const next = "/chat" + query;
@@ -126,7 +127,7 @@ function newSession() {
   const now = Date.now();
   return {
     id: now.toString(36) + Math.random().toString(36).slice(2, 7),
-    title: "Sesi refleksi",
+    title: "Rasa",
     html: introHtml,
     updatedAt: now,
   };
@@ -140,7 +141,7 @@ function buildHistoryButton(item) {
 
   const title = document.createElement("span");
   title.className = "history-title";
-  title.textContent = item.title || "Sesi refleksi";
+  title.textContent = item.title || "Rasa";
 
   const meta = document.createElement("span");
   meta.className = "history-meta";
@@ -166,7 +167,7 @@ function renderHistory() {
   if (!sessions.length) {
     const empty = document.createElement("p");
     empty.className = "history-empty";
-    empty.textContent = "Belum ada chat tersimpan.";
+    empty.textContent = "Belum ada rasa tersimpan.";
     historyList.append(empty);
     return;
   }
@@ -238,6 +239,7 @@ loadSessions();
 const params = new URLSearchParams(window.location.search);
 const requestedSession = params.get("session");
 const wantsNew = params.get("new") === "1";
+const wantsAutoSend = params.get("autosend") === "1";
 
 if (wantsNew || !sessions.length) {
   const item = newSession();
@@ -255,6 +257,10 @@ if (wantsNew || !sessions.length) {
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
   restore(wanted || latest);
   if (!wanted && requestedSession) replaceUrl();
+}
+
+if (wantsAutoSend) {
+  document.body.dataset.autosend = "1";
 }
 
 newChatButtons.forEach((button) =>

@@ -34,7 +34,10 @@ function hadithCard(item) {
   card.append(make("p", "body-md", item.text || ""));
   if (item.arabic_explanation) {
     const details = document.createElement("details");
-    details.append(make("summary", "", "Penjelasan Arab"), make("p", "", item.arabic_explanation));
+    const arabicExplanation = make("p", "", item.arabic_explanation);
+    arabicExplanation.lang = "ar";
+    arabicExplanation.dir = "rtl";
+    details.append(make("summary", "", "Penjelasan Arab"), arabicExplanation);
     card.append(details);
   }
   if (item.explanation) {
@@ -52,6 +55,10 @@ function hadithCard(item) {
     link.href = item.source_url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
+    link.setAttribute(
+      "aria-label",
+      "Buka di HadeethEnc.com: " + (item.title || "hadis ini"),
+    );
     card.append(link);
   }
   const attribution = [item.source_status || "Sumber: HadeethEnc.com", item.grade]
@@ -59,6 +66,7 @@ function hadithCard(item) {
     .join(" · ");
   const share = make("button", "btn btn-secondary btn-sm", "Bagikan");
   share.type = "button";
+  share.setAttribute("aria-label", "Bagikan " + (item.title || "hadis ini"));
   share.addEventListener("click", () =>
     openShareCard(
       {
@@ -81,14 +89,27 @@ function hadithCard(item) {
   return card;
 }
 
+function showDailyError(message) {
+  const wrap = make("div", "stack-sm");
+  wrap.append(make("p", "body-sm muted", message));
+  const retry = make("button", "btn btn-secondary btn-sm", "Coba lagi");
+  retry.type = "button";
+  retry.addEventListener("click", loadDaily);
+  wrap.append(retry);
+  dailyNode.replaceChildren(wrap);
+}
+
 async function loadDaily() {
+  dailyNode.setAttribute("aria-busy", "true");
   try {
     const response = await fetch(`${API}/hadith/daily`);
     if (!response.ok) throw new Error("Hadis harian belum tersedia.");
     const data = await response.json();
     dailyNode.replaceChildren(hadithCard(data.hadith));
   } catch (error) {
-    dailyNode.replaceChildren(make("p", "body-sm muted", error.message));
+    showDailyError(error.message);
+  } finally {
+    dailyNode.setAttribute("aria-busy", "false");
   }
 }
 
@@ -98,9 +119,10 @@ async function searchHadith() {
   if (query) params.set("q", query);
   if (activeTopic) params.set("topic", activeTopic);
   statusNode.textContent = "Mencari hadis…";
+  results.setAttribute("aria-busy", "true");
   try {
     const response = await fetch(`${API}/hadith?${params}`);
-    if (!response.ok) throw new Error("Pencarian gagal.");
+    if (!response.ok) throw new Error("Pencarian gagal. Coba lagi.");
     const data = await response.json();
     if (!activeTopic && !data.topics.length) return;
     results.replaceChildren(...data.hadiths.map(hadithCard));
@@ -108,11 +130,19 @@ async function searchHadith() {
       data.hadiths.length +
       " hadis ditemukan · Sumber: HadeethEnc.com";
     if (!data.hadiths.length) {
-      results.append(make("p", "body-sm muted", "Belum ada hadis yang cocok."));
+      results.append(
+        make(
+          "p",
+          "body-sm muted",
+          "Belum ada hadis yang cocok. Coba kata kunci lain.",
+        ),
+      );
     }
   } catch (error) {
     statusNode.textContent = error.message;
     results.replaceChildren();
+  } finally {
+    results.setAttribute("aria-busy", "false");
   }
 }
 

@@ -1,7 +1,7 @@
 // Read-only recent sessions for sidebars outside the chat page.
 
 const STORAGE_KEY = "qalbu.chat-history.v1";
-const MAX_RECENT = 2;
+const MAX_RECENT = 5;
 
 const list = document.querySelector("#history-list");
 
@@ -17,7 +17,7 @@ function parseSession(item) {
   const reference = template.content.querySelector(
     ".evidence-head span, .reference span",
   );
-  const title = safeText(item.title || firstUser?.textContent, "Sesi refleksi");
+  const title = safeText(item.title || firstUser?.textContent, "Rasa");
   const referenceLabel = safeText(reference?.textContent, "");
   return { ...item, title, referenceLabel };
 }
@@ -39,7 +39,7 @@ function render() {
   if (!sessions.length) {
     const empty = document.createElement("p");
     empty.className = "sidebar-empty";
-    empty.textContent = "Belum ada refleksi tersimpan.";
+    empty.textContent = "Belum ada rasa tersimpan.";
     list.append(empty);
     return;
   }

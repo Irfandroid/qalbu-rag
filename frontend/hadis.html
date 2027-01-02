@@ -6,65 +6,114 @@
   <meta name="theme-color" content="#183D32">
   <title>Hadis &amp; Sumber · Qalbu</title>
   <link rel="icon" href="/assets/logo-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/logo-180.png">
   <link rel="stylesheet" href="/assets/css/tokens.css">
   <link rel="stylesheet" href="/assets/css/app.css">
   <script type="module" src="/assets/js/theme.js"></script>
 </head>
 <body data-page="hadis">
   <a class="skip-link" href="#main-content">Lewati ke konten</a>
-  <main class="main" id="main-content" tabindex="-1">
-    <div class="main-inner">
-      <header class="page-header">
-        <p class="eyebrow"><a href="/">Qalbu</a> · Sumber IslamHouse</p>
-        <h1 class="headline-lg">Hadis &amp; sumber</h1>
-        <p class="body-md muted">Teks hadis ditampilkan persis dari HadeethEnc.com. Penjelasan tersedia dalam bahasa Indonesia dan teks Arab aslinya.</p>
+  <div class="app-shell" id="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Menu" inert aria-hidden="true">
+      <button class="sidebar-close" id="sidebar-close" type="button" aria-label="Tutup menu">
+        <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-close"></use></svg>
+        <span>Tutup</span>
+      </button>
+      <section class="sidebar-recent" aria-labelledby="recent-title">
+        <h2 class="sidebar-section-label" id="recent-title"><a href="/riwayat">Rasa terakhir</a></h2>
+        <div id="history-list" class="history-list">
+          <p class="sidebar-empty">Belum ada rasa tersimpan.</p>
+        </div>
+      </section>
+      <nav class="sidebar-nav" aria-label="Menu lainnya">
+        <a class="nav-link" href="/ayat">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-book"></use></svg>
+          <span>Ayat Hari Ini</span>
+        </a>
+        <a class="nav-link" href="/hadis" aria-current="page">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-scroll"></use></svg>
+          <span>Hadis Hari Ini</span>
+        </a>
+        <a class="nav-link" href="/pengaturan">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-settings"></use></svg>
+          <span>Pengaturan</span>
+        </a>
+      </nav>
+    </aside>
+
+    <div class="content-shell">
+      <header class="app-topbar">
+        <a class="brand" href="/" aria-label="Qalbu, beranda">
+          <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="/assets/icons.svg#i-leaf"></use></svg></span>
+          <span class="brand-name">Qalbu</span>
+        </a>
+        <button class="icon-btn menu-toggle" id="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Buka menu">
+          <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-menu"></use></svg>
+        </button>
       </header>
 
-      <section class="card card-pad stack-md" aria-labelledby="daily-title">
-        <h2 class="title-md" id="daily-title">Hadis hari ini</h2>
-        <div id="daily-hadith" class="stack-sm"><p class="body-sm muted">Memuat hadis…</p></div>
-      </section>
+      <main class="main" id="main-content" tabindex="-1">
+        <div class="main-inner">
+          <header class="page-header">
+            <p class="eyebrow">Qalbu · Sumber IslamHouse</p>
+            <h1 class="headline-lg">Hadis &amp; sumber</h1>
+            <p class="body-md muted">Teks hadis ditampilkan persis dari HadeethEnc.com. Penjelasan tersedia dalam bahasa Indonesia dan teks Arab aslinya.</p>
+          </header>
 
-      <section class="card card-pad stack-md" aria-labelledby="search-title">
-        <h2 class="title-md" id="search-title">Cari hadis</h2>
-        <form id="hadith-search" class="row" role="search">
-          <label class="sr-only" for="hadith-q">Kata kunci hadis</label>
-          <input class="input" id="hadith-q" type="search" maxlength="120" placeholder="Contoh: niat, sabar, rezeki">
-          <button class="btn btn-primary" type="submit">Cari</button>
-        </form>
-        <div class="chip-row" id="topic-chips" role="group" aria-label="Topik hadis"></div>
-        <p class="body-sm muted" id="search-status" role="status"></p>
-        <div id="hadith-results" class="stack-md"></div>
-      </section>
+          <section class="card card-pad stack-md" aria-labelledby="daily-title">
+            <h2 class="title-md" id="daily-title">Hadis hari ini</h2>
+            <div id="daily-hadith" class="stack-sm" aria-live="polite" aria-busy="true"><p class="body-sm muted">Memuat hadis…</p></div>
+          </section>
 
-      <section class="card card-pad stack-md" aria-labelledby="versions-title">
-        <h2 class="title-md" id="versions-title">Sumber &amp; versi</h2>
-        <div id="source-info" class="body-sm muted">Memuat informasi sumber…</div>
-        <div id="translations-list" class="body-sm"></div>
-      </section>
+          <section class="card card-pad stack-md" aria-labelledby="search-title">
+            <h2 class="title-md" id="search-title">Cari hadis</h2>
+            <form id="hadith-search" class="search-row" role="search">
+              <div class="field">
+                <label for="hadith-q">Kata kunci hadis</label>
+                <input class="input" id="hadith-q" type="search" inputmode="search" autocomplete="off" maxlength="120" placeholder="Contoh: niat, sabar, rezeki">
+              </div>
+              <button class="btn btn-primary" type="submit">Cari</button>
+            </form>
+            <div class="chip-row" id="topic-chips" role="group" aria-label="Topik hadis"></div>
+            <p class="body-sm muted" id="search-status" role="status"></p>
+            <div id="hadith-results" class="stack-md"></div>
+          </section>
 
-      <section class="card card-pad stack-md" aria-labelledby="report-title">
-        <h2 class="title-md" id="report-title">Laporkan kesalahan terjemahan</h2>
-        <p class="body-sm muted">Laporan dikirim ke endpoint catatan QuranEnc.com.</p>
-        <form id="report-form" class="stack-sm">
-          <label class="field-label" for="report-sura">Surah</label>
-          <input class="input" id="report-sura" type="number" min="1" max="114" required>
-          <label class="field-label" for="report-aya">Ayat</label>
-          <input class="input" id="report-aya" type="number" min="1" required>
-          <label class="field-label" for="report-note">Catatan</label>
-          <textarea class="input" id="report-note" rows="3" maxlength="1000" required></textarea>
-          <button class="btn btn-secondary" type="submit">Kirim laporan</button>
-          <p class="body-sm" id="report-status" role="status"></p>
-        </form>
-      </section>
+          <section class="card card-pad stack-md" aria-labelledby="versions-title">
+            <h2 class="title-md" id="versions-title">Sumber &amp; versi</h2>
+            <div id="source-info" class="body-sm muted">Memuat informasi sumber…</div>
+            <div id="translations-list" class="body-sm"></div>
+          </section>
 
-      <p class="footer-links body-sm">
-        <a href="/">Beranda</a>
-        <span class="footer-sep" aria-hidden="true">·</span>
-        <a href="https://www.linkedin.com/in/muhirfanaf" target="_blank" rel="me noopener noreferrer">LinkedIn pembuat</a>
-      </p>
+          <section class="card card-pad stack-md" aria-labelledby="report-title">
+            <h2 class="title-md" id="report-title">Laporkan kesalahan terjemahan</h2>
+            <p class="body-sm muted">Laporan dikirim ke endpoint catatan QuranEnc.com.</p>
+            <form id="report-form" class="stack-sm">
+              <label class="field-label" for="report-sura">Surah</label>
+              <input class="input" id="report-sura" type="number" inputmode="numeric" min="1" max="114" required>
+              <label class="field-label" for="report-aya">Ayat</label>
+              <input class="input" id="report-aya" type="number" inputmode="numeric" min="1" required>
+              <label class="field-label" for="report-note">Catatan</label>
+              <textarea class="input" id="report-note" rows="3" maxlength="1000" required></textarea>
+              <button class="btn btn-secondary" type="submit">Kirim laporan</button>
+              <p class="body-sm" id="report-status" role="status"></p>
+            </form>
+          </section>
+
+          <p class="footer-links body-sm">
+            <a href="/">Tulis rasa</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/pengaturan">Pengaturan</a>
+          </p>
+        </div>
+      </main>
     </div>
-  </main>
+  </div>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
   <script type="module" src="/assets/js/hadis.js"></script>
+  <script type="module" src="/assets/js/recent-history.js"></script>
+  <script type="module" src="/assets/js/sidebar.js"></script>
 </body>
 </html>
